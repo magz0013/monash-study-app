@@ -1,0 +1,1536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MonashMate — Student Hub & Study Dashboard</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            monash: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#2563eb',
+              600: '#006dae',
+              700: '#005587',
+              900: '#0f172a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom subtle scrollbars & micro-animations */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    .animate-float { animation: floatSlow 3s ease-in-out infinite; }
+
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop { animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    @keyframes heartFloat {
+      0% { transform: translateY(0) scale(0.8); opacity: 1; }
+      100% { transform: translateY(-28px) scale(1.2); opacity: 0; }
+    }
+    .animate-heart { animation: heartFloat 0.9s ease-out forwards; }
+
+    /* Smooth panel collapse */
+    .game-panel-transition {
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- ==================== TOP NAVIGATION BAR ==================== -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-monash-600 to-blue-700 flex items-center justify-center text-white shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+          </svg>
+        </div>
+        <div>
+          <span class="font-bold text-slate-900 text-lg tracking-tight leading-none block">MonashMate</span>
+          <span class="text-[11px] font-medium text-slate-500 hidden sm:block">Semester 2 • Week 7</span>
+        </div>
+      </div>
+
+      <!-- Center Navigation Tabs -->
+      <nav class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/70">
+        <button id="tab-timetable" onclick="switchView('timetable')"
+          class="px-3 sm:px-4 py-1.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-1.5 bg-white text-monash-600 shadow-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          <span>Timetable</span>
+        </button>
+        <button id="tab-feed" onclick="switchView('feed')"
+          class="px-3 sm:px-4 py-1.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-1.5 text-slate-600 hover:text-slate-900">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
+          </svg>
+          <span>Updates Feed</span>
+          <span id="feed-unread-badge" class="ml-0.5 px-1.5 py-0.2 bg-amber-500 text-white text-[10px] font-bold rounded-full">3</span>
+        </button>
+      </nav>
+
+      <!-- Right Controls: Focus Mode Toggle, Coins, Reset -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Pet Game / Focus Mode Toggle -->
+        <button id="toggle-game-btn" onclick="toggleGameMode()"
+          class="flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs sm:text-sm font-semibold transition-all bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100"
+          title="Toggle Pet Game Sidebar">
+          <span id="toggle-game-icon">🐾</span>
+          <span id="toggle-game-label" class="hidden md:inline">Pet Game: On</span>
+          <span class="w-8 h-4 rounded-full bg-emerald-500 relative inline-flex items-center transition-colors" id="toggle-pill">
+            <span id="toggle-dot" class="w-3 h-3 rounded-full bg-white shadow transform translate-x-4 transition-transform"></span>
+          </span>
+        </button>
+
+        <!-- Coin Counter -->
+        <div id="header-coin-badge" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-bold text-xs sm:text-sm shadow-sm transition-transform">
+          <span class="text-base leading-none">🪙</span>
+          <span id="coin-count">120</span>
+        </div>
+
+        <!-- Reset Demo -->
+        <button onclick="resetDemo()"
+          class="p-2 sm:px-3 sm:py-1.5 rounded-xl border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-100 text-xs font-medium transition-colors flex items-center gap-1.5"
+          title="Reset demo state">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span class="hidden lg:inline">Reset Demo</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5">
+    <div id="main-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- LEFT / CENTER PRIMARY CONTENT (Spans 8 cols when game is ON, 12 cols in Focus Mode) -->
+      <div id="primary-column" class="lg:col-span-8 space-y-5 transition-all duration-300">
+
+        <!-- ========== VIEW 1: WEEKLY TIMETABLE ========== -->
+        <section id="view-timetable" class="space-y-5">
+
+          <!-- Actionable Reschedule Alert Banner (Visible while FIT2004 replacement is unpicked) -->
+          <div id="reschedule-banner" class="bg-amber-50 border border-amber-300 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-start gap-3">
+              <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+              </div>
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide bg-amber-200/80 text-amber-900 rounded-md">Action Required</span>
+                  <span class="text-xs font-medium text-amber-800">Source: Ed Forum • FIT2004</span>
+                </div>
+                <h2 class="text-sm sm:text-base font-bold text-slate-900 mt-1">
+                  Class Cancelled: FIT2004 Applied (Mon 9:00–11:00 AM)
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-700 mt-0.5">
+                  Your lecturer offered <strong>3 replacement sessions</strong>. Pick 1 to add to your timetable (clashes are automatically flagged).
+                </p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button id="banner-preview-btn" onclick="toggleGhostPreview()"
+                class="px-3 py-2 rounded-xl border border-amber-300 bg-white text-amber-900 hover:bg-amber-100 text-xs font-semibold transition-colors">
+                👁 Preview All 3
+              </button>
+              <button onclick="openRescheduleModal()"
+                class="px-4 py-2 rounded-xl bg-monash-600 hover:bg-monash-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors">
+                Choose Replacement Slot
+              </button>
+            </div>
+          </div>
+
+          <!-- Timetable Card -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <!-- Timetable Header & Legend -->
+            <div class="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h1 class="text-base sm:text-lg font-bold text-slate-900">Weekly Timetable</h1>
+                <p class="text-xs text-slate-500">Showing mandatory & confirmed sessions only • Click any class for details</p>
+              </div>
+
+              <!-- Legend + Hide Cancelled Toggle -->
+              <div class="flex flex-wrap items-center gap-3 text-xs font-medium text-slate-600">
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-monash-600"></span>Mandatory</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>Room / Task Alert</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-purple-600"></span>Rescheduled</span>
+                <label class="flex items-center gap-1.5 cursor-pointer select-none pl-2 border-l border-slate-200">
+                  <input type="checkbox" id="toggle-cancelled-checkbox" checked onchange="toggleShowCancelled()" class="rounded text-monash-600 focus:ring-monash-500">
+                  <span>Show Cancelled</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Ghost Preview Active Indicator -->
+            <div id="ghost-preview-bar" class="hidden bg-indigo-50 border-b border-indigo-200 px-4 py-2 flex items-center justify-between text-xs text-indigo-800">
+              <span class="font-medium">👁 <strong>Preview Mode:</strong> Showing all 3 optional replacement slots temporarily on the grid.</span>
+              <button onclick="toggleGhostPreview()" class="underline font-semibold hover:text-indigo-950">Exit Preview</button>
+            </div>
+
+            <!-- Responsive Timetable Grid Container -->
+            <div class="overflow-x-auto">
+              <div class="min-w-[680px] p-4">
+                <!-- Day Headers -->
+                <div class="grid grid-cols-[64px_repeat(5,1fr)] gap-2 mb-2">
+                  <div></div>
+                  <div class="text-center text-xs font-bold uppercase tracking-wider text-slate-500 py-1">Mon</div>
+                  <div class="text-center text-xs font-bold uppercase tracking-wider text-slate-500 py-1">Tue</div>
+                  <div class="text-center text-xs font-bold uppercase tracking-wider text-slate-500 py-1">Wed</div>
+                  <div class="text-center text-xs font-bold uppercase tracking-wider text-slate-500 py-1">Thu</div>
+                  <div class="text-center text-xs font-bold uppercase tracking-wider text-slate-500 py-1">Fri</div>
+                </div>
+
+                <!-- Grid Body (8:00 AM to 6:00 PM = 10 hours, 52px per hour = 520px total height) -->
+                <div class="grid grid-cols-[64px_repeat(5,1fr)] gap-2 relative">
+                  <!-- Time Labels Column -->
+                  <div class="relative h-[520px] text-[11px] font-medium text-slate-400 select-none" id="time-labels">
+                    <!-- Rendered via JS -->
+                  </div>
+
+                  <!-- 5 Day Columns -->
+                  <div id="day-col-0" class="relative h-[520px] bg-slate-50/60 rounded-xl border border-slate-100"></div>
+                  <div id="day-col-1" class="relative h-[520px] bg-slate-50/60 rounded-xl border border-slate-100"></div>
+                  <div id="day-col-2" class="relative h-[520px] bg-slate-50/60 rounded-xl border border-slate-100"></div>
+                  <div id="day-col-3" class="relative h-[520px] bg-slate-50/60 rounded-xl border border-slate-100"></div>
+                  <div id="day-col-4" class="relative h-[520px] bg-slate-50/60 rounded-xl border border-slate-100"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Integrated To-Do List & Deadlines Panel -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div>
+                <h2 class="text-base sm:text-lg font-bold text-slate-900">To-Do & Upcoming Deadlines</h2>
+                <p class="text-xs text-slate-500">Complete tasks & exams to earn coins for your study pet</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <!-- Filter Pills -->
+                <div class="flex bg-slate-100 p-0.5 rounded-lg text-xs font-semibold">
+                  <button onclick="setTaskFilter('all')" id="filter-task-all" class="px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm">All</button>
+                  <button onclick="setTaskFilter('pending')" id="filter-task-pending" class="px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900">Pending</button>
+                  <button onclick="setTaskFilter('completed')" id="filter-task-completed" class="px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900">Done</button>
+                </div>
+                <button onclick="toggleAddTaskForm()" class="px-3 py-1.5 rounded-xl bg-monash-600 hover:bg-monash-700 text-white text-xs font-semibold transition-colors">
+                  + Add Task
+                </button>
+              </div>
+            </div>
+
+            <!-- Inline Add Task Form (Hidden by default) -->
+            <form id="add-task-form" onsubmit="handleAddTask(event)" class="hidden mb-4 p-3.5 bg-slate-50 rounded-xl border border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+              <input type="text" id="new-task-title" required placeholder="Task title (e.g., FIT2004 Lab 5)" class="sm:col-span-5 px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-monash-500 bg-white">
+              <select id="new-task-source" class="sm:col-span-2 px-2.5 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+                <option value="Moodle">Moodle</option>
+                <option value="Ed Forum">Ed Forum</option>
+                <option value="Email">Email</option>
+                <option value="Personal">Personal</option>
+              </select>
+              <input type="text" id="new-task-due" placeholder="Due (e.g., Fri 5:00 PM)" class="sm:col-span-3 px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+              <button type="submit" class="sm:col-span-2 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">Save (+40🪙)</button>
+            </form>
+
+            <!-- Task List Container -->
+            <div id="task-list" class="space-y-2.5">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== VIEW 2: UNIFIED UPDATES FEED (Email / Ed / Moodle) ========== -->
+        <section id="view-feed" class="hidden space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div>
+                <h1 class="text-base sm:text-lg font-bold text-slate-900">Unified Student Updates</h1>
+                <p class="text-xs text-slate-500">Grouped announcements from Monash Email, Ed Forum, and Moodle</p>
+              </div>
+              <!-- Source Filter Chips -->
+              <div class="flex flex-wrap gap-1.5" id="feed-filters">
+                <button onclick="setFeedFilter('All')" data-filter="All" class="feed-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-monash-600 text-white">All</button>
+                <button onclick="setFeedFilter('Moodle')" data-filter="Moodle" class="feed-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Moodle</button>
+                <button onclick="setFeedFilter('Ed Forum')" data-filter="Ed Forum" class="feed-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Ed Forum</button>
+                <button onclick="setFeedFilter('Monash Email')" data-filter="Monash Email" class="feed-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Monash Email</button>
+              </div>
+            </div>
+
+            <!-- Feed Items -->
+            <div id="feed-list" class="space-y-3">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- RIGHT SIDEBAR: COLLAPSIBLE PET & ROOM REWARD GAME (Spans 4 cols) -->
+      <aside id="game-sidebar" class="lg:col-span-4 space-y-4 game-panel-transition">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <!-- Room Header -->
+          <div class="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-bold text-slate-900 flex items-center gap-1.5">
+                <span>🏡</span> Study Room
+              </h2>
+              <p class="text-xs text-slate-500" id="active-pet-status">Companion: Calico Cat • Happy</p>
+            </div>
+            <button onclick="petCompanion()" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-semibold transition-colors flex items-center gap-1">
+              <span>❤️</span> Pet
+            </button>
+          </div>
+
+          <!-- Interactive SVG Cozy Study Room -->
+          <div class="relative bg-gradient-to-b from-emerald-50/80 to-amber-50/50 p-4 flex items-center justify-center overflow-hidden">
+            <!-- Floating Hearts Container -->
+            <div id="hearts-container" class="pointer-events-none absolute inset-0 flex items-center justify-center z-10"></div>
+
+            <svg id="pet-room-svg" viewBox="0 0 320 220" class="w-full max-w-[320px] h-auto drop-shadow-sm select-none">
+              <!-- Room Floor & Walls -->
+              <polygon points="160,18 300,90 160,162 20,90" fill="#e2e8f0" />
+              <!-- Left Wall -->
+              <polygon points="20,90 160,18 160,120 20,192" fill="#d1fae5" stroke="#a7f3d0" stroke-width="1.5" />
+              <!-- Right Wall -->
+              <polygon points="160,18 300,90 300,192 160,120" fill="#ecfdf5" stroke="#a7f3d0" stroke-width="1.5" />
+              <!-- Wooden Floor -->
+              <polygon points="160,120 300,192 160,218 20,192" fill="#fde68a" stroke="#fcd34d" stroke-width="1.5" />
+              <!-- Cozy Rug -->
+              <ellipse cx="160" cy="176" rx="58" ry="22" fill="#fca5a5" opacity="0.75" />
+              <ellipse cx="160" cy="176" rx="48" ry="16" fill="#fecaca" opacity="0.85" />
+
+              <!-- Window on Left Wall -->
+              <g>
+                <polygon points="55,82 115,52 115,105 55,135" fill="#bae6fd" stroke="#ffffff" stroke-width="4" />
+                <line x1="85" y1="67" x2="85" y2="120" stroke="#ffffff" stroke-width="3" />
+                <line x1="55" y1="108" x2="115" y2="78" stroke="#ffffff" stroke-width="3" />
+              </g>
+
+              <!-- DECORATION: Fairy Lights (toggleable) -->
+              <g id="decor-fairy-lights" class="hidden">
+                <path d="M 35 88 Q 95 65 158 36 Q 225 65 285 95" fill="none" stroke="#94a3b8" stroke-width="1.5" />
+                <circle cx="55" cy="79" r="4" fill="#fde047" />
+                <circle cx="85" cy="68" r="4" fill="#fb923c" />
+                <circle cx="115" cy="55" r="4" fill="#fde047" />
+                <circle cx="145" cy="42" r="4" fill="#f472b6" />
+                <circle cx="185" cy="52" r="4" fill="#fde047" />
+                <circle cx="220" cy="67" r="4" fill="#60a5fa" />
+                <circle cx="255" cy="82" r="4" fill="#fde047" />
+              </g>
+
+              <!-- DECORATION: Mini Bookshelf (toggleable) -->
+              <g id="decor-bookshelf" class="hidden">
+                <rect x="200" y="92" width="44" height="58" rx="3" fill="#b45309" stroke="#78350f" stroke-width="1.5" />
+                <rect x="205" y="98" width="34" height="14" fill="#fef3c7" />
+                <rect x="205" y="117" width="34" height="14" fill="#fef3c7" />
+                <rect x="205" y="136" width="34" height="10" fill="#fef3c7" />
+                <!-- Books -->
+                <rect x="208" y="100" width="6" height="12" fill="#2563eb" />
+                <rect x="215" y="102" width="6" height="10" fill="#ef4444" />
+                <rect x="223" y="99" width="7" height="13" fill="#10b981" />
+                <rect x="210" y="119" width="8" height="12" fill="#8b5cf6" />
+                <rect x="220" y="121" width="6" height="10" fill="#f59e0b" />
+              </g>
+
+              <!-- Study Desk -->
+              <g>
+                <polygon points="115,128 190,102 215,116 140,142" fill="#d97706" stroke="#92400e" stroke-width="1.5" />
+                <line x1="120" y1="132" x2="120" y2="164" stroke="#92400e" stroke-width="4" />
+                <line x1="142" y1="142" x2="142" y2="174" stroke="#92400e" stroke-width="4" />
+                <line x1="210" y1="118" x2="210" y2="150" stroke="#92400e" stroke-width="4" />
+                <!-- Laptop on desk -->
+                <polygon points="145,116 172,107 182,113 155,122" fill="#334155" />
+                <polygon points="148,100 172,92 172,107 148,115" fill="#60a5fa" stroke="#1e293b" stroke-width="1.5" />
+              </g>
+
+              <!-- DECORATION: Warm Desk Lamp (toggleable) -->
+              <g id="decor-lamp" class="hidden">
+                <line x1="194" y1="110" x2="194" y2="92" stroke="#475569" stroke-width="2.5" />
+                <polygon points="184,94 204,94 199,83 189,83" fill="#f59e0b" />
+                <ellipse cx="194" cy="106" rx="16" ry="8" fill="#fef08a" opacity="0.45" />
+              </g>
+
+              <!-- DECORATION: Matcha Latte (toggleable) -->
+              <g id="decor-matcha" class="hidden">
+                <rect x="130" y="118" width="11" height="13" rx="2" fill="#ffffff" stroke="#cbd5e1" stroke-width="1" />
+                <rect x="131" y="121" width="9" height="8" fill="#84cc16" />
+                <line x1="136" y1="112" x2="136" y2="120" stroke="#15803d" stroke-width="1.5" />
+              </g>
+
+              <!-- DECORATION: Monstera Plant (toggleable) -->
+              <g id="decor-plant" class="hidden">
+                <polygon points="62,155 82,155 78,175 66,175" fill="#ea580c" />
+                <ellipse cx="72" cy="145" rx="14" ry="9" fill="#16a34a" transform="rotate(-20 72 145)" />
+                <ellipse cx="82" cy="148" rx="12" ry="8" fill="#22c55e" transform="rotate(25 82 148)" />
+                <ellipse cx="70" cy="136" rx="10" ry="7" fill="#15803d" />
+              </g>
+
+              <!-- ACTIVE PET SLOT (Center Rug) -->
+              <g id="active-pet-group" class="animate-float cursor-pointer" onclick="petCompanion()">
+                <!-- Rendered dynamically via JS based on equipped pet -->
+              </g>
+            </svg>
+          </div>
+
+          <!-- Shop Tabs: Pets / Decorations -->
+          <div class="p-4 border-t border-slate-100">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex bg-slate-100 p-0.5 rounded-lg text-xs font-semibold">
+                <button onclick="setShopTab('pets')" id="shop-tab-pets" class="px-3 py-1 rounded-md bg-white text-slate-900 shadow-sm">🐾 Pets</button>
+                <button onclick="setShopTab('decor')" id="shop-tab-decor" class="px-3 py-1 rounded-md text-slate-600 hover:text-slate-900">🪴 Decorations</button>
+              </div>
+              <span class="text-xs font-semibold text-amber-700">Balance: <span id="shop-coin-balance">120</span> 🪙</span>
+            </div>
+
+            <!-- Shop Items Grid -->
+            <div id="shop-items" class="grid grid-cols-2 gap-2.5">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+        </div>
+      </aside>
+
+    </div>
+  </main>
+
+  <!-- ==================== MODAL 1: RESCHEDULE PICKER (OPTION 2) ==================== -->
+  <div id="reschedule-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-pop">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-monash-600">Replacement Picker</span>
+          <h3 class="text-lg font-bold text-slate-900">FIT2004 Applied — Replacement</h3>
+          <p class="text-xs text-slate-500">Original cancelled session: Monday, 9:00–11:00 AM</p>
+        </div>
+        <button onclick="closeRescheduleModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-3">
+        <p class="text-sm text-slate-600">Choose <strong>1 of 3</strong> replacement sessions offered by your lecturer. We automatically checked your timetable for clashes:</p>
+
+        <!-- Radio Options Container -->
+        <div id="reschedule-options-list" class="space-y-2.5">
+          <!-- Rendered via JS -->
+        </div>
+
+        <!-- Preview All Toggle inside Modal -->
+        <div class="pt-2 flex items-center justify-between text-xs text-slate-500 border-t border-slate-100">
+          <span>Want to see how all 3 look on your week?</span>
+          <button onclick="closeRescheduleModal(); toggleGhostPreview(true);" class="text-monash-600 font-semibold hover:underline">
+            Preview all 3 on timetable →
+          </button>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2.5">
+        <button onclick="closeRescheduleModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-200/70 transition-colors">Cancel</button>
+        <button id="confirm-reschedule-btn" onclick="confirmReschedule()" disabled
+          class="px-4 py-2 rounded-xl text-sm font-semibold bg-monash-600 text-white hover:bg-monash-700 disabled:opacity-40 disabled:cursor-not-allowed shadow-sm transition-all">
+          Confirm Replacement
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: CLASS DETAIL DRAWER / MODAL ==================== -->
+  <div id="class-detail-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden animate-pop">
+      <div id="detail-modal-header" class="px-5 py-4 border-b border-slate-100 flex items-start justify-between gap-3">
+        <!-- Rendered via JS -->
+      </div>
+      <div id="detail-modal-body" class="p-5 space-y-4 text-sm text-slate-700">
+        <!-- Rendered via JS -->
+      </div>
+      <div id="detail-modal-footer" class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
+        <!-- Rendered via JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== APPLICATION LOGIC ==================== -->
+  <script>
+    // =========================================================================
+    // 1. DEFAULT STATE & DATA (Monash University Realistic Demo Data)
+    // =========================================================================
+    const STORAGE_KEY = 'monashmate_state_v1';
+    const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+    const START_HOUR = 8;  // 8:00 AM
+    const END_HOUR = 18;   // 6:00 PM
+    const PX_PER_HOUR = 52;
+
+    const REPLACEMENT_OPTIONS = [
+      {
+        id: 'opt-1',
+        day: 1, // Tuesday
+        start: 9,
+        end: 11,
+        label: 'Tuesday, 9:00–11:00 AM',
+        room: 'Woodside Building G12',
+        group: 'Replacement Option 1'
+      },
+      {
+        id: 'opt-2',
+        day: 1, // Tuesday
+        start: 12,
+        end: 14,
+        label: 'Tuesday, 12:00–2:00 PM',
+        room: 'Learning & Teaching Building 112',
+        group: 'Replacement Option 2'
+      },
+      {
+        id: 'opt-3',
+        day: 2, // Wednesday
+        start: 13,
+        end: 14,
+        label: 'Wednesday, 1:00–2:00 PM',
+        room: 'Clayton Campus — Engineering 60',
+        group: 'Replacement Option 3'
+      }
+    ];
+
+    const SHOP_CATALOG = {
+      pets: [
+        { id: 'cat', name: 'Calico Cat', emoji: '🐱', price: 0, desc: 'Cozy study buddy' },
+        { id: 'corgi', name: 'Corgi Pup', emoji: '🐶', price: 80, desc: 'Loves algorithms' },
+        { id: 'capybara', name: 'Capybara', emoji: '🦫', price: 120, desc: 'Chill exam vibes' },
+        { id: 'owl', name: 'Study Owl', emoji: '🦉', price: 150, desc: 'Late-night coder' }
+      ],
+      decor: [
+        { id: 'plant', name: 'Monstera Plant', emoji: '🪴', price: 50, svgId: 'decor-plant' },
+        { id: 'fairy-lights', name: 'Fairy Lights', emoji: '✨', price: 60, svgId: 'decor-fairy-lights' },
+        { id: 'lamp', name: 'Warm Desk Lamp', emoji: '💡', price: 70, svgId: 'decor-lamp' },
+        { id: 'matcha', name: 'Matcha Latte', emoji: '🍵', price: 40, svgId: 'decor-matcha' },
+        { id: 'bookshelf', name: 'Mini Bookshelf', emoji: '📚', price: 90, svgId: 'decor-bookshelf' }
+      ]
+    };
+
+    function getDefaultState() {
+      return {
+        coins: 120,
+        showGame: true,
+        currentView: 'timetable',
+        showCancelled: true,
+        ghostPreview: false,
+        selectedReplacementId: null, // null until user picks Option 2 or 3
+        tempSelectedOptionId: null,
+        taskFilter: 'all',
+        feedFilter: 'All',
+        shopTab: 'pets',
+        equippedPet: 'cat',
+        unlockedPets: ['cat'],
+        unlockedDecor: ['plant'],
+        equippedDecor: ['plant'],
+        classes: [
+          {
+            id: 'cls-fit2004-mon',
+            code: 'FIT2004',
+            title: 'Algorithms & Data Structures',
+            type: 'Applied',
+            day: 0, // Mon
+            start: 9,
+            end: 11,
+            room: 'Woodside G12',
+            status: 'cancelled', // cancelled | mandatory | alert | rescheduled
+            source: 'Ed Forum',
+            note: 'Monday 9–11 AM session cancelled due to public holiday / lecturer travel. Please choose 1 of 3 replacement sessions.'
+          },
+          {
+            id: 'cls-fit2099-mon',
+            code: 'FIT2099',
+            title: 'Object-Oriented Design',
+            type: 'Lecture',
+            day: 0, // Mon
+            start: 13,
+            end: 15,
+            room: 'South One Lecture Theatre',
+            status: 'mandatory',
+            source: 'Moodle',
+            note: 'Week 7: Design Patterns & SOLID Principles.'
+          },
+          {
+            id: 'cls-fit2014-tue',
+            code: 'FIT2014',
+            title: 'Theory of Computation',
+            type: 'Workshop',
+            day: 1, // Tue
+            start: 9,
+            end: 11,
+            room: 'Learning & Teaching Building 204',
+            status: 'mandatory',
+            source: 'Moodle',
+            note: 'Mandatory attendance for Turing Machines worksheet.'
+          },
+          {
+            id: 'cls-fit2099-wed',
+            code: 'FIT2099',
+            title: 'Object-Oriented Design',
+            type: 'Studio',
+            day: 2, // Wed
+            start: 10,
+            end: 12,
+            room: 'Learning & Teaching Building 201',
+            oldRoom: 'Woodside G04',
+            status: 'alert',
+            alertBadge: 'Room Changed',
+            source: 'Monash Email',
+            note: 'Room relocated from Woodside G04 to Learning & Teaching Building 201 for Week 7 only due to AV maintenance.'
+          },
+          {
+            id: 'cls-fit2102-thu',
+            code: 'FIT2102',
+            title: 'Programming Paradigms',
+            type: 'Applied',
+            day: 3, // Thu
+            start: 13,
+            end: 15,
+            room: 'Menzies Building E154',
+            status: 'alert',
+            alertBadge: 'Quiz Due',
+            source: 'Moodle',
+            note: 'In-class Functional Programming Quiz 3 closes at 11:59 PM tonight. Bring your laptop.'
+          },
+          {
+            id: 'cls-fit2004-fri',
+            code: 'FIT2004',
+            title: 'Algorithms & Data Structures',
+            type: 'Lecture',
+            day: 4, // Fri
+            start: 11,
+            end: 13,
+            room: 'Campus Centre Cinema',
+            status: 'mandatory',
+            source: 'Moodle',
+            note: 'Dynamic Programming & Shortest Paths.'
+          }
+        ],
+        tasks: [
+          {
+            id: 'task-reschedule',
+            title: 'Choose replacement for cancelled Mon 9–11 AM FIT2004 class',
+            unit: 'FIT2004',
+            source: 'Ed Forum',
+            startDate: 'Today',
+            dueDate: 'Before Tue 9:00 AM',
+            reward: 30,
+            completed: false,
+            isRescheduleTask: true
+          },
+          {
+            id: 'task-quiz3',
+            title: 'Complete FIT2102 Functional Programming Quiz 3',
+            unit: 'FIT2102',
+            source: 'Moodle',
+            startDate: 'Mon 9:00 AM',
+            dueDate: 'Thu 11:59 PM',
+            reward: 50,
+            completed: false
+          },
+          {
+            id: 'task-a2',
+            title: 'FIT2099 Assignment 2: UML & Java Prototype',
+            unit: 'FIT2099',
+            source: 'Moodle',
+            startDate: 'Opened 18 Dec',
+            dueDate: 'Due 28 Dec, 4:30 PM',
+            reward: 100,
+            completed: false
+          },
+          {
+            id: 'task-exam',
+            title: 'Review FIT2004 Final Exam Timetable & Seat Allocation',
+            unit: 'FIT2004',
+            source: 'Monash Email',
+            startDate: 'Exam: 14 Jan',
+            dueDate: '9:30 AM (2h 10m)',
+            reward: 80,
+            completed: false
+          }
+        ],
+        feed: [
+          {
+            id: 'feed-1',
+            source: 'Ed Forum',
+            unit: 'FIT2004',
+            title: 'Mon 9–11 AM Applied Cancelled — 3 Replacement Slots Available',
+            time: '2 hours ago',
+            unread: true,
+            actionType: 'reschedule',
+            body: 'Hi everyone, our Monday 9–11 AM Applied class is cancelled this week. You may attend ANY ONE of the following replacement sessions: Tue 9–11 AM, Tue 12–2 PM, or Wed 1–2 PM.'
+          },
+          {
+            id: 'feed-2',
+            source: 'Monash Email',
+            unit: 'FIT2099',
+            title: 'Classroom Change Notice: Wednesday Studio Moved to LTB 201',
+            time: '5 hours ago',
+            unread: true,
+            body: 'Due to projector maintenance in Woodside G04, your Wednesday 10:00 AM–12:00 PM FIT2099 Studio has been moved to Learning & Teaching Building (LTB) Room 201. Time remains unchanged.'
+          },
+          {
+            id: 'feed-3',
+            source: 'Moodle',
+            unit: 'FIT2102',
+            title: 'Quiz 3 Now Open — Closes Thursday 11:59 PM',
+            time: 'Yesterday',
+            unread: true,
+            body: 'Quiz 3 covering Monads and Functors is now live on Moodle. You have 45 minutes once started. Complete before Thursday 11:59 PM to avoid late penalties.'
+          },
+          {
+            id: 'feed-4',
+            source: 'Monash Email',
+            unit: 'FIT2004',
+            title: 'Official Exam Timetable Released — FIT2004 Scheduled for 14 Jan',
+            time: '2 days ago',
+            unread: false,
+            body: 'Your personal Monash exam timetable is now available. FIT2004 Algorithms & Data Structures exam is scheduled for 14 January at 9:30 AM (Clayton Sports Hall).'
+          }
+        ]
+      };
+    }
+
+    // Load or initialize state
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) return JSON.parse(saved);
+      } catch (e) {
+        console.warn('Could not load saved state, using default.', e);
+      }
+      return getDefaultState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Could not save state.', e);
+      }
+    }
+
+    function resetDemo() {
+      localStorage.removeItem(STORAGE_KEY);
+      state = getDefaultState();
+      renderAll();
+      showToast('Demo state reset! Ready to test rescheduling again.', 'info');
+    }
+
+    // =========================================================================
+    // 2. CLASH DETECTION & RESCHEDULING LOGIC
+    // =========================================================================
+    function checkClash(day, start, end) {
+      // Check against all non-cancelled, non-replacement classes
+      return state.classes.find(c =>
+        c.status !== 'cancelled' &&
+        c.status !== 'rescheduled' &&
+        c.day === day &&
+        start < c.end &&
+        end > c.start
+      );
+    }
+
+    function openRescheduleModal() {
+      state.tempSelectedOptionId = state.selectedReplacementId;
+      renderRescheduleOptions();
+      document.getElementById('reschedule-modal').classList.remove('hidden');
+    }
+
+    function closeRescheduleModal() {
+      document.getElementById('reschedule-modal').classList.add('hidden');
+    }
+
+    function selectTempOption(optId) {
+      state.tempSelectedOptionId = optId;
+      renderRescheduleOptions();
+    }
+
+    function renderRescheduleOptions() {
+      const container = document.getElementById('reschedule-options-list');
+      const confirmBtn = document.getElementById('confirm-reschedule-btn');
+      container.innerHTML = '';
+
+      REPLACEMENT_OPTIONS.forEach(opt => {
+        const clashingClass = checkClash(opt.day, opt.start, opt.end);
+        const isSelected = state.tempSelectedOptionId === opt.id;
+        const isDisabled = Boolean(clashingClass);
+
+        const card = document.createElement('div');
+        card.className = `p-3.5 rounded-xl border transition-all flex items-start justify-between gap-3 ${
+          isDisabled
+            ? 'bg-red-50/60 border-red-200 opacity-80 cursor-not-allowed'
+            : isSelected
+              ? 'bg-monash-50 border-monash-600 ring-2 ring-monash-500/20 cursor-pointer'
+              : 'bg-white border-slate-200 hover:border-monash-500 cursor-pointer'
+        }`;
+
+        if (!isDisabled) {
+          card.onclick = () => selectTempOption(opt.id);
+        }
+
+        card.innerHTML = `
+          <div class="flex items-start gap-3">
+            <div class="mt-0.5 w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
+              isDisabled ? 'border-red-300 bg-red-100' : isSelected ? 'border-monash-600 bg-monash-600' : 'border-slate-300'
+            }">
+              ${isSelected ? '<div class="w-1.5 h-1.5 rounded-full bg-white"></div>' : ''}
+            </div>
+            <div>
+              <div class="font-semibold text-sm text-slate-900">${opt.label}</div>
+              <div class="text-xs text-slate-500 mt-0.5">${opt.room}</div>
+              ${isDisabled ? `<div class="text-xs font-semibold text-red-600 mt-1">Clashes with ${clashingClass.code} ${clashingClass.type} (${formatHour(clashingClass.start)}–${formatHour(clashingClass.end)})</div>` : ''}
+            </div>
+          </div>
+          <span class="px-2 py-0.5 rounded-md text-[11px] font-bold shrink-0 ${
+            isDisabled ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'
+          }">
+            ${isDisabled ? 'CLASH' : 'Free Slot'}
+          </span>
+        `;
+        container.appendChild(card);
+      });
+
+      confirmBtn.disabled = !state.tempSelectedOptionId;
+    }
+
+    function confirmReschedule() {
+      const opt = REPLACEMENT_OPTIONS.find(o => o.id === state.tempSelectedOptionId);
+      if (!opt) return;
+
+      const wasAlreadyPicked = Boolean(state.selectedReplacementId);
+      state.selectedReplacementId = opt.id;
+      state.ghostPreview = false;
+
+      // Remove any previous rescheduled FIT2004 slot
+      state.classes = state.classes.filter(c => c.id !== 'cls-fit2004-rescheduled');
+
+      // Add the chosen replacement slot
+      state.classes.push({
+        id: 'cls-fit2004-rescheduled',
+        code: 'FIT2004',
+        title: 'Algorithms & Data Structures',
+        type: 'Applied',
+        day: opt.day,
+        start: opt.start,
+        end: opt.end,
+        room: opt.room,
+        status: 'rescheduled',
+        source: 'Ed Forum',
+        note: `Confirmed replacement for cancelled Mon 9:00–11:00 AM session (${opt.group}).`
+      });
+
+      // Automatically complete the linked To-Do item & award coins if not already done
+      const rescheduleTask = state.tasks.find(t => t.isRescheduleTask);
+      if (rescheduleTask && !rescheduleTask.completed) {
+        rescheduleTask.completed = true;
+        addCoins(rescheduleTask.reward);
+        showToast(`Replacement set to ${opt.label}! +${rescheduleTask.reward} Coins earned 🪙`, 'success');
+      } else {
+        showToast(`Replacement updated to ${opt.label}.`, 'success');
+      }
+
+      closeRescheduleModal();
+      saveState();
+      renderAll();
+    }
+
+    function toggleGhostPreview(forceOn) {
+      state.ghostPreview = typeof forceOn === 'boolean' ? forceOn : !state.ghostPreview;
+      saveState();
+      renderTimetable();
+    }
+
+    function toggleShowCancelled() {
+      state.showCancelled = document.getElementById('toggle-cancelled-checkbox').checked;
+      saveState();
+      renderTimetable();
+    }
+
+    // =========================================================================
+    // 3. TIMETABLE RENDERING
+    // =========================================================================
+    function formatHour(h) {
+      const suffix = h >= 12 ? 'PM' : 'AM';
+      const display = h > 12 ? h - 12 : h;
+      return `${display} ${suffix}`;
+    }
+
+    function renderTimetable() {
+      // Banner visibility
+      const banner = document.getElementById('reschedule-banner');
+      if (state.selectedReplacementId) {
+        banner.classList.add('hidden');
+      } else {
+        banner.classList.remove('hidden');
+      }
+
+      // Ghost preview bar
+      const ghostBar = document.getElementById('ghost-preview-bar');
+      ghostBar.classList.toggle('hidden', !state.ghostPreview);
+
+      // Sync checkbox
+      document.getElementById('toggle-cancelled-checkbox').checked = state.showCancelled;
+
+      // Render Time Labels
+      const timeLabels = document.getElementById('time-labels');
+      timeLabels.innerHTML = '';
+      for (let h = START_HOUR; h < END_HOUR; h++) {
+        const top = (h - START_HOUR) * PX_PER_HOUR;
+        const lbl = document.createElement('div');
+        lbl.style.top = `${top}px`;
+        lbl.className = 'absolute right-2 -translate-y-2 text-right';
+        lbl.textContent = formatHour(h);
+        timeLabels.appendChild(lbl);
+      }
+
+      // Clear & draw hour lines on all 5 day columns
+      for (let d = 0; d < 5; d++) {
+        const col = document.getElementById(`day-col-${d}`);
+        col.innerHTML = '';
+        for (let h = START_HOUR; h < END_HOUR; h++) {
+          const line = document.createElement('div');
+          line.style.top = `${(h - START_HOUR) * PX_PER_HOUR}px`;
+          line.className = 'absolute inset-x-0 border-t border-slate-200/70 pointer-events-none';
+          col.appendChild(line);
+        }
+      }
+
+      // Render Classes
+      state.classes.forEach(cls => {
+        if (cls.status === 'cancelled' && !state.showCancelled) return;
+
+        const col = document.getElementById(`day-col-${cls.day}`);
+        if (!col) return;
+
+        const top = (cls.start - START_HOUR) * PX_PER_HOUR + 2;
+        const height = (cls.end - cls.start) * PX_PER_HOUR - 4;
+
+        let styleClasses = '';
+        let badgeHtml = '';
+
+        if (cls.status === 'cancelled') {
+          styleClasses = 'bg-slate-100/90 border-2 border-dashed border-slate-300 text-slate-500 hover:bg-slate-200/70';
+          badgeHtml = `<span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-200 text-slate-600">Cancelled</span>`;
+        } else if (cls.status === 'alert') {
+          // Warm yellow/amber highlight feature requested by team
+          styleClasses = 'bg-amber-50 border-l-4 border-l-amber-400 border border-amber-300 text-amber-950 shadow-xs hover:shadow-md';
+          badgeHtml = `<span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-200 text-amber-900">⚠ ${cls.alertBadge}</span>`;
+        } else if (cls.status === 'rescheduled') {
+          styleClasses = 'bg-purple-50 border-l-4 border-l-purple-600 border border-purple-200 text-purple-950 shadow-xs hover:shadow-md';
+          badgeHtml = `<span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-600 text-white">Rescheduled</span>`;
+        } else {
+          styleClasses = 'bg-blue-50/90 border-l-4 border-l-monash-600 border border-blue-200 text-slate-900 shadow-xs hover:shadow-md';
+        }
+
+        const card = document.createElement('button');
+        card.style.top = `${top}px`;
+        card.style.height = `${height}px`;
+        card.className = `absolute inset-x-1 rounded-xl p-2 text-left transition-all cursor-pointer overflow-hidden flex flex-col justify-between ${styleClasses}`;
+        card.onclick = () => openClassDetailModal(cls);
+
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between gap-1 flex-wrap">
+              <span class="font-bold text-xs leading-tight">${cls.code}</span>
+              ${badgeHtml}
+            </div>
+            <div class="text-[11px] font-medium opacity-85 truncate mt-0.5">${cls.type}</div>
+          </div>
+          <div class="text-[10px] opacity-75 truncate">${cls.room}</div>
+        `;
+        col.appendChild(card);
+      });
+
+      // Render Optional Ghost Preview Overlays (when user toggles "Preview All 3")
+      if (state.ghostPreview) {
+        REPLACEMENT_OPTIONS.forEach(opt => {
+          const col = document.getElementById(`day-col-${opt.day}`);
+          if (!col) return;
+          const clashing = checkClash(opt.day, opt.start, opt.end);
+          const top = (opt.start - START_HOUR) * PX_PER_HOUR + 2;
+          const height = (opt.end - opt.start) * PX_PER_HOUR - 4;
+
+          const ghost = document.createElement('button');
+          ghost.style.top = `${top}px`;
+          ghost.style.height = `${height}px`;
+          ghost.className = `absolute inset-x-1.5 z-10 rounded-xl p-2 text-left border-2 border-dashed transition-all flex flex-col justify-between ${
+            clashing
+              ? 'bg-red-100/85 border-red-400 text-red-900 cursor-not-allowed'
+              : 'bg-indigo-100/85 border-indigo-400 text-indigo-950 hover:bg-indigo-200/90 cursor-pointer'
+          }`;
+          ghost.onclick = () => {
+            if (!clashing) {
+              state.tempSelectedOptionId = opt.id;
+              openRescheduleModal();
+            } else {
+              showToast(`Cannot pick ${opt.label} — clashes with ${clashing.code}!`, 'error');
+            }
+          };
+
+          ghost.innerHTML = `
+            <div>
+              <div class="flex items-center justify-between gap-1">
+                <span class="font-bold text-xs">FIT2004</span>
+                <span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${clashing ? 'bg-red-600 text-white' : 'bg-indigo-600 text-white'}">
+                  ${clashing ? 'CLASH' : 'Option'}
+                </span>
+              </div>
+              <div class="text-[10px] font-medium mt-0.5">${opt.group}</div>
+            </div>
+            <div class="text-[10px] font-semibold">${clashing ? 'Unavailable' : 'Click to select →'}</div>
+          `;
+          col.appendChild(ghost);
+        });
+      }
+    }
+
+    // =========================================================================
+    // 4. CLASS DETAIL MODAL
+    // =========================================================================
+    function openClassDetailModal(cls) {
+      const header = document.getElementById('detail-modal-header');
+      const body = document.getElementById('detail-modal-body');
+      const footer = document.getElementById('detail-modal-footer');
+
+      header.innerHTML = `
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">${cls.code} • ${cls.type}</span>
+            <span class="text-xs font-medium text-slate-500">via ${cls.source}</span>
+          </div>
+          <h3 class="text-lg font-bold text-slate-900 mt-1">${cls.title}</h3>
+        </div>
+        <button onclick="closeClassDetailModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      `;
+
+      let roomHtml = `<div class="font-medium text-slate-900">${cls.room}</div>`;
+      if (cls.oldRoom) {
+        roomHtml = `
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="line-through text-slate-400">${cls.oldRoom}</span>
+            <span class="text-amber-600 font-bold">→</span>
+            <span class="font-bold text-amber-900 bg-amber-100 px-2 py-0.5 rounded-md">${cls.room}</span>
+          </div>
+        `;
+      }
+
+      body.innerHTML = `
+        <div class="grid grid-cols-2 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-100">
+          <div>
+            <div class="text-[11px] font-semibold uppercase text-slate-400">Time</div>
+            <div class="font-semibold text-slate-900 mt-0.5">${DAYS[cls.day]}, ${formatHour(cls.start)} – ${formatHour(cls.end)}</div>
+          </div>
+          <div>
+            <div class="text-[11px] font-semibold uppercase text-slate-400">Location</div>
+            <div class="mt-0.5">${roomHtml}</div>
+          </div>
+        </div>
+        <div class="p-3.5 rounded-xl ${cls.status === 'alert' ? 'bg-amber-50 border border-amber-200 text-amber-950' : 'bg-blue-50/60 border border-blue-100 text-slate-700'}">
+          <div class="text-xs font-bold uppercase tracking-wide mb-1 opacity-75">Announcement / Notes</div>
+          <p class="text-sm leading-relaxed">${cls.note}</p>
+        </div>
+      `;
+
+      let actionBtn = '';
+      if (cls.status === 'rescheduled' || cls.status === 'cancelled') {
+        actionBtn = `
+          <button onclick="closeClassDetailModal(); openRescheduleModal();" class="px-4 py-2 rounded-xl bg-monash-600 hover:bg-monash-700 text-white text-sm font-semibold transition-colors">
+            ${cls.status === 'rescheduled' ? 'Change Replacement Slot' : 'Choose Replacement Slot'}
+          </button>
+        `;
+      }
+
+      footer.innerHTML = `
+        ${actionBtn}
+        <button onclick="closeClassDetailModal()" class="px-4 py-2 rounded-xl bg-slate-200/80 hover:bg-slate-200 text-slate-800 text-sm font-semibold transition-colors">Close</button>
+      `;
+
+      document.getElementById('class-detail-modal').classList.remove('hidden');
+    }
+
+    function closeClassDetailModal() {
+      document.getElementById('class-detail-modal').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 5. TO-DO LIST & DEADLINES LOGIC
+    // =========================================================================
+    function setTaskFilter(filter) {
+      state.taskFilter = filter;
+      ['all', 'pending', 'completed'].forEach(f => {
+        const btn = document.getElementById(`filter-task-${f}`);
+        if (f === filter) {
+          btn.className = 'px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm';
+        } else {
+          btn.className = 'px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900';
+        }
+      });
+      renderTasks();
+    }
+
+    function toggleAddTaskForm() {
+      document.getElementById('add-task-form').classList.toggle('hidden');
+    }
+
+    function handleAddTask(e) {
+      e.preventDefault();
+      const titleInput = document.getElementById('new-task-title');
+      const sourceInput = document.getElementById('new-task-source');
+      const dueInput = document.getElementById('new-task-due');
+
+      const title = titleInput.value.trim();
+      if (!title) return;
+
+      state.tasks.unshift({
+        id: 'task-' + Date.now(),
+        title,
+        unit: 'Custom',
+        source: sourceInput.value,
+        startDate: 'Added Today',
+        dueDate: dueInput.value.trim() || 'This Week',
+        reward: 40,
+        completed: false
+      });
+
+      titleInput.value = '';
+      dueInput.value = '';
+      document.getElementById('add-task-form').classList.add('hidden');
+      saveState();
+      renderTasks();
+      showToast('New task added to your To-Do list!', 'info');
+    }
+
+    function toggleTaskComplete(taskId) {
+      const task = state.tasks.find(t => t.id === taskId);
+      if (!task) return;
+
+      if (task.isRescheduleTask && !task.completed) {
+        openRescheduleModal();
+        return;
+      }
+
+      task.completed = !task.completed;
+      if (task.completed) {
+        addCoins(task.reward);
+        showToast(`Completed "${task.title}"! +${task.reward} Coins 🪙`, 'success');
+      } else {
+        state.coins = Math.max(0, state.coins - task.reward);
+        updateCoinUI();
+      }
+      saveState();
+      renderTasks();
+    }
+
+    function renderTasks() {
+      const container = document.getElementById('task-list');
+      container.innerHTML = '';
+
+      const filtered = state.tasks.filter(t => {
+        if (state.taskFilter === 'pending') return !t.completed;
+        if (state.taskFilter === 'completed') return t.completed;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="text-center py-6 text-sm text-slate-400">No tasks in this view.</div>`;
+        return;
+      }
+
+      filtered.forEach(task => {
+        const sourceColors = {
+          'Moodle': 'bg-orange-100 text-orange-800',
+          'Ed Forum': 'bg-indigo-100 text-indigo-800',
+          'Monash Email': 'bg-sky-100 text-sky-800',
+          'Personal': 'bg-slate-100 text-slate-700'
+        };
+
+        const item = document.createElement('div');
+        item.className = `p-3 rounded-xl border transition-all flex items-center justify-between gap-3 ${
+          task.completed ? 'bg-slate-50 border-slate-100 opacity-65' : 'bg-white border-slate-200 hover:border-monash-300'
+        }`;
+
+        item.innerHTML = `
+          <div class="flex items-start gap-3 min-w-0">
+            <button onclick="toggleTaskComplete('${task.id}')"
+              class="mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
+                task.completed ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 hover:border-monash-600'
+              }">
+              ${task.completed ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+            </button>
+            <div class="min-w-0">
+              <div class="text-sm font-semibold ${task.completed ? 'line-through text-slate-500' : 'text-slate-900'}">${task.title}</div>
+              <div class="flex flex-wrap items-center gap-2 mt-1 text-[11px] text-slate-500">
+                <span class="px-1.5 py-0.5 rounded font-semibold ${sourceColors[task.source] || 'bg-slate-100 text-slate-700'}">${task.source}</span>
+                <span>${task.startDate}</span>
+                <span>•</span>
+                <span class="font-medium text-slate-700">${task.dueDate}</span>
+              </div>
+            </div>
+          </div>
+          <div class="shrink-0 flex items-center gap-2">
+            ${task.isRescheduleTask && !task.completed
+              ? `<button onclick="openRescheduleModal()" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold">Pick Slot</button>`
+              : ''}
+            <span class="px-2 py-1 rounded-lg bg-amber-50 border border-amber-200/80 text-amber-800 text-xs font-bold">
+              +${task.reward} 🪙
+            </span>
+          </div>
+        `;
+        container.appendChild(item);
+      });
+    }
+
+    // =========================================================================
+    // 6. UNIFIED UPDATES FEED (Email / Ed Forum / Moodle)
+    // =========================================================================
+    function setFeedFilter(source) {
+      state.feedFilter = source;
+      document.querySelectorAll('.feed-filter-btn').forEach(btn => {
+        if (btn.dataset.filter === source) {
+          btn.className = 'feed-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-monash-600 text-white';
+        } else {
+          btn.className = 'feed-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200';
+        }
+      });
+      renderFeed();
+    }
+
+    function renderFeed() {
+      const container = document.getElementById('feed-list');
+      container.innerHTML = '';
+
+      const unreadCount = state.feed.filter(f => f.unread).length;
+      const badge = document.getElementById('feed-unread-badge');
+      badge.textContent = unreadCount;
+      badge.classList.toggle('hidden', unreadCount === 0);
+
+      const items = state.feed.filter(f => state.feedFilter === 'All' || f.source === state.feedFilter);
+
+      items.forEach(item => {
+        const sourceStyle = {
+          'Moodle': 'bg-orange-100 text-orange-800',
+          'Ed Forum': 'bg-indigo-100 text-indigo-800',
+          'Monash Email': 'bg-sky-100 text-sky-800'
+        }[item.source] || 'bg-slate-100 text-slate-700';
+
+        const card = document.createElement('div');
+        card.className = `p-4 rounded-xl border transition-all ${item.unread ? 'bg-blue-50/30 border-blue-200' : 'bg-white border-slate-200'}`;
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${sourceStyle}">${item.source}</span>
+              <span class="text-xs font-bold text-slate-700">${item.unit}</span>
+              ${item.unread ? '<span class="w-2 h-2 rounded-full bg-monash-600"></span>' : ''}
+            </div>
+            <span class="text-xs text-slate-400">${item.time}</span>
+          </div>
+          <h3 class="font-bold text-sm sm:text-base text-slate-900">${item.title}</h3>
+          <p class="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">${item.body}</p>
+          ${item.actionType === 'reschedule' ? `
+            <div class="mt-3">
+              <button onclick="switchView('timetable'); openRescheduleModal();"
+                class="px-3.5 py-1.5 rounded-xl bg-monash-600 hover:bg-monash-700 text-white text-xs font-semibold transition-colors">
+                ${state.selectedReplacementId ? 'Change Replacement Slot' : 'Choose Replacement Slot →'}
+              </button>
+            </div>
+          ` : ''}
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    // =========================================================================
+    // 7. PET & ROOM REWARD GAME + FOCUS MODE TOGGLE
+    // =========================================================================
+    function toggleGameMode() {
+      state.showGame = !state.showGame;
+      saveState();
+      renderGameVisibility();
+    }
+
+    function renderGameVisibility() {
+      const sidebar = document.getElementById('game-sidebar');
+      const primary = document.getElementById('primary-column');
+      const btn = document.getElementById('toggle-game-btn');
+      const label = document.getElementById('toggle-game-label');
+      const pill = document.getElementById('toggle-pill');
+      const dot = document.getElementById('toggle-dot');
+
+      if (state.showGame) {
+        sidebar.classList.remove('hidden');
+        primary.classList.remove('lg:col-span-12');
+        primary.classList.add('lg:col-span-8');
+        btn.className = 'flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs sm:text-sm font-semibold transition-all bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100';
+        label.textContent = 'Pet Game: On';
+        pill.classList.replace('bg-slate-300', 'bg-emerald-500');
+        dot.classList.add('translate-x-4');
+        dot.classList.remove('translate-x-0.5');
+      } else {
+        sidebar.classList.add('hidden');
+        primary.classList.remove('lg:col-span-8');
+        primary.classList.add('lg:col-span-12');
+        btn.className = 'flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs sm:text-sm font-semibold transition-all bg-slate-100 border-slate-200 text-slate-600 hover:bg-slate-200';
+        label.textContent = 'Focus Mode';
+        pill.classList.replace('bg-emerald-500', 'bg-slate-300');
+        dot.classList.remove('translate-x-4');
+        dot.classList.add('translate-x-0.5');
+      }
+    }
+
+    function setShopTab(tab) {
+      state.shopTab = tab;
+      document.getElementById('shop-tab-pets').className = tab === 'pets'
+        ? 'px-3 py-1 rounded-md bg-white text-slate-900 shadow-sm'
+        : 'px-3 py-1 rounded-md text-slate-600 hover:text-slate-900';
+      document.getElementById('shop-tab-decor').className = tab === 'decor'
+        ? 'px-3 py-1 rounded-md bg-white text-slate-900 shadow-sm'
+        : 'px-3 py-1 rounded-md text-slate-600 hover:text-slate-900';
+      renderShop();
+    }
+
+    function handleShopAction(type, itemId) {
+      const item = SHOP_CATALOG[type].find(i => i.id === itemId);
+      if (!item) return;
+
+      if (type === 'pets') {
+        if (state.unlockedPets.includes(itemId)) {
+          state.equippedPet = itemId;
+          showToast(`${item.name} is now hanging out in your study room!`, 'info');
+        } else {
+          if (state.coins < item.price) {
+            showToast(`Need ${item.price - state.coins} more coins to unlock ${item.name}!`, 'error');
+            return;
+          }
+          state.coins -= item.price;
+          state.unlockedPets.push(itemId);
+          state.equippedPet = itemId;
+          showToast(`Unlocked ${item.name}! ${item.emoji}`, 'success');
+        }
+      } else {
+        if (state.unlockedDecor.includes(itemId)) {
+          // Toggle on/off
+          if (state.equippedDecor.includes(itemId)) {
+            state.equippedDecor = state.equippedDecor.filter(id => id !== itemId);
+          } else {
+            state.equippedDecor.push(itemId);
+          }
+        } else {
+          if (state.coins < item.price) {
+            showToast(`Need ${item.price - state.coins} more coins to buy ${item.name}!`, 'error');
+            return;
+          }
+          state.coins -= item.price;
+          state.unlockedDecor.push(itemId);
+          state.equippedDecor.push(itemId);
+          showToast(`Bought & placed ${item.name}! ${item.emoji}`, 'success');
+        }
+      }
+
+      saveState();
+      updateCoinUI();
+      renderRoomVisuals();
+      renderShop();
+    }
+
+    function renderRoomVisuals() {
+      // Toggle SVG decorations
+      SHOP_CATALOG.decor.forEach(d => {
+        const el = document.getElementById(d.svgId);
+        if (el) {
+          el.classList.toggle('hidden', !state.equippedDecor.includes(d.id));
+        }
+      });
+
+      // Render active pet SVG
+      const petGroup = document.getElementById('active-pet-group');
+      const petInfo = SHOP_CATALOG.pets.find(p => p.id === state.equippedPet) || SHOP_CATALOG.pets[0];
+      document.getElementById('active-pet-status').textContent = `Companion: ${petInfo.name} • Happy`;
+
+      const petColors = {
+        cat: { body: '#fb923c', ear: '#ea580c', cheek: '#fda4af' },
+        corgi: { body: '#f59e0b', ear: '#b45309', cheek: '#fca5a5' },
+        capybara: { body: '#a16207', ear: '#713f12', cheek: '#fdba74' },
+        owl: { body: '#64748b', ear: '#334155', cheek: '#fde047' }
+      }[state.equippedPet] || { body: '#fb923c', ear: '#ea580c', cheek: '#fda4af' };
+
+      petGroup.innerHTML = `
+        <!-- Cute Stylized Pet Body -->
+        <ellipse cx="160" cy="172" rx="22" ry="18" fill="${petColors.body}" stroke="#1e293b" stroke-width="1.8" />
+        <!-- Ears -->
+        <polygon points="142,158 148,144 155,156" fill="${petColors.ear}" stroke="#1e293b" stroke-width="1.5" />
+        <polygon points="178,158 172,144 165,156" fill="${petColors.ear}" stroke="#1e293b" stroke-width="1.5" />
+        <!-- Belly -->
+        <ellipse cx="160" cy="177" rx="12" ry="9" fill="#ffffff" opacity="0.85" />
+        <!-- Eyes -->
+        <circle cx="152" cy="166" r="2.6" fill="#0f172a" />
+        <circle cx="168" cy="166" r="2.6" fill="#0f172a" />
+        <!-- Cheeks -->
+        <circle cx="146" cy="170" r="2.5" fill="${petColors.cheek}" opacity="0.8" />
+        <circle cx="174" cy="170" r="2.5" fill="${petColors.cheek}" opacity="0.8" />
+        <!-- Smile -->
+        <path d="M 157 170 Q 160 173 163 170" fill="none" stroke="#0f172a" stroke-width="1.5" stroke-linecap="round" />
+      `;
+    }
+
+    function renderShop() {
+      const container = document.getElementById('shop-items');
+      container.innerHTML = '';
+      const list = SHOP_CATALOG[state.shopTab];
+
+      list.forEach(item => {
+        const isUnlocked = state.shopTab === 'pets'
+          ? state.unlockedPets.includes(item.id)
+          : state.unlockedDecor.includes(item.id);
+        const isEquipped = state.shopTab === 'pets'
+          ? state.equippedPet === item.id
+          : state.equippedDecor.includes(item.id);
+
+        const card = document.createElement('button');
+        card.onclick = () => handleShopAction(state.shopTab, item.id);
+        card.className = `p-2.5 rounded-xl border text-left transition-all flex flex-col justify-between gap-2 ${
+          isEquipped
+            ? 'bg-emerald-50 border-emerald-400 ring-1 ring-emerald-400/30'
+            : 'bg-white border-slate-200 hover:border-monash-400'
+        }`;
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-2xl leading-none">${item.emoji}</span>
+            <span class="text-[11px] font-bold px-1.5 py-0.5 rounded-md ${
+              isEquipped
+                ? 'bg-emerald-500 text-white'
+                : isUnlocked
+                  ? 'bg-slate-100 text-slate-600'
+                  : 'bg-amber-100 text-amber-800'
+            }">
+              ${isEquipped ? 'Active' : isUnlocked ? 'Equip' : `${item.price} 🪙`}
+            </span>
+          </div>
+          <div class="text-xs font-bold text-slate-900 truncate">${item.name}</div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function petCompanion() {
+      const container = document.getElementById('hearts-container');
+      const heart = document.createElement('div');
+      heart.textContent = '❤️';
+      heart.className = 'text-2xl animate-heart absolute';
+      container.appendChild(heart);
+      setTimeout(() => heart.remove(), 900);
+    }
+
+    // =========================================================================
+    // 8. NAVIGATION, COINS & TOAST HELPERS
+    // =========================================================================
+    function switchView(view) {
+      state.currentView = view;
+      document.getElementById('view-timetable').classList.toggle('hidden', view !== 'timetable');
+      document.getElementById('view-feed').classList.toggle('hidden', view !== 'feed');
+
+      const tabT = document.getElementById('tab-timetable');
+      const tabF = document.getElementById('tab-feed');
+
+      if (view === 'timetable') {
+        tabT.className = 'px-3 sm:px-4 py-1.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-1.5 bg-white text-monash-600 shadow-sm';
+        tabF.className = 'px-3 sm:px-4 py-1.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-1.5 text-slate-600 hover:text-slate-900';
+      } else {
+        tabF.className = 'px-3 sm:px-4 py-1.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-1.5 bg-white text-monash-600 shadow-sm';
+        tabT.className = 'px-3 sm:px-4 py-1.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-1.5 text-slate-600 hover:text-slate-900';
+      }
+      saveState();
+    }
+
+    function addCoins(amount) {
+      state.coins += amount;
+      updateCoinUI();
+      const badge = document.getElementById('header-coin-badge');
+      badge.classList.add('scale-110');
+      setTimeout(() => badge.classList.remove('scale-110'), 250);
+    }
+
+    function updateCoinUI() {
+      document.getElementById('coin-count').textContent = state.coins;
+      document.getElementById('shop-coin-balance').textContent = state.coins;
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-red-600 text-white',
+        info: 'bg-slate-900 text-white'
+      }[type] || 'bg-slate-900 text-white';
+
+      toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-semibold animate-pop ${colors}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    // =========================================================================
+    // 9. INITIALIZE APP
+    // =========================================================================
+    function renderAll() {
+      updateCoinUI();
+      switchView(state.currentView);
+      renderGameVisibility();
+      renderTimetable();
+      renderTasks();
+      renderFeed();
+      renderRoomVisuals();
+      renderShop();
+    }
+
+    window.addEventListener('DOMContentLoaded', renderAll);
+  </script>
+</body>
+</html>
