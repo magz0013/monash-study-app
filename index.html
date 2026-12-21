@@ -3,9 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MonashMate — Student Hub & Study Dashboard</title>
+  <title>MonashMate — Monash Malaysia Student Hub</title>
   <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS for Client-Side Allocate+ .xls/.xlsx/.csv Parsing -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <!-- Inter Font -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -32,7 +34,6 @@
     }
   </script>
   <style>
-    /* Custom subtle scrollbars & micro-animations */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
@@ -44,19 +45,25 @@
     }
     .animate-float { animation: floatSlow 3s ease-in-out infinite; }
 
+    @keyframes petBounce {
+      0%, 100% { transform: translateY(0) scale(1); }
+      40% { transform: translateY(-10px) scale(1.06); }
+      70% { transform: translateY(-3px) scale(0.98); }
+    }
+    .animate-pet-bounce { animation: petBounce 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
     @keyframes popIn {
-      0% { transform: scale(0.92); opacity: 0; }
+      0% { transform: scale(0.94); opacity: 0; }
       100% { transform: scale(1); opacity: 1; }
     }
     .animate-pop { animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 
     @keyframes heartFloat {
       0% { transform: translateY(0) scale(0.8); opacity: 1; }
-      100% { transform: translateY(-28px) scale(1.2); opacity: 0; }
+      100% { transform: translateY(-32px) scale(1.25); opacity: 0; }
     }
     .animate-heart { animation: heartFloat 0.9s ease-out forwards; }
 
-    /* Smooth panel collapse */
     .game-panel-transition {
       transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     }
@@ -65,9 +72,9 @@
 <body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
 
   <!-- ==================== TOP NAVIGATION BAR ==================== -->
-  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200">
-    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-      
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
+
       <!-- Brand Logo -->
       <div class="flex items-center gap-2.5 shrink-0">
         <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-monash-600 to-blue-700 flex items-center justify-center text-white shadow-sm">
@@ -76,57 +83,69 @@
           </svg>
         </div>
         <div>
-          <span class="font-bold text-slate-900 text-lg tracking-tight leading-none block">MonashMate</span>
-          <span class="text-[11px] font-medium text-slate-500 hidden sm:block">Semester 2 • Week 7</span>
+          <span class="font-bold text-slate-900 text-base sm:text-lg tracking-tight leading-none block">MonashMate</span>
+          <span class="text-[11px] font-medium text-slate-500 hidden md:block">Monash Malaysia • OCT-MY-01</span>
         </div>
       </div>
 
       <!-- Center Navigation Tabs -->
       <nav class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/70">
         <button id="tab-timetable" onclick="switchView('timetable')"
-          class="px-3 sm:px-4 py-1.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-1.5 bg-white text-monash-600 shadow-sm">
+          class="px-2.5 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 bg-white text-monash-600 shadow-sm">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
           </svg>
           <span>Timetable</span>
         </button>
         <button id="tab-feed" onclick="switchView('feed')"
-          class="px-3 sm:px-4 py-1.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-1.5 text-slate-600 hover:text-slate-900">
+          class="px-2.5 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 text-slate-600 hover:text-slate-900">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
           </svg>
-          <span>Updates Feed</span>
-          <span id="feed-unread-badge" class="ml-0.5 px-1.5 py-0.2 bg-amber-500 text-white text-[10px] font-bold rounded-full">3</span>
+          <span class="hidden sm:inline">Updates Feed</span>
+          <span class="sm:hidden">Feed</span>
+          <span id="feed-unread-badge" class="ml-0.5 px-1.5 py-0.2 bg-amber-500 text-white text-[10px] font-bold rounded-full">4</span>
         </button>
       </nav>
 
-      <!-- Right Controls: Focus Mode Toggle, Coins, Reset -->
-      <div class="flex items-center gap-2 sm:gap-3">
+      <!-- Right Controls: Import Allocate+ .xls, Pet Game Toggle, Coins, Reset -->
+      <div class="flex items-center gap-1.5 sm:gap-2.5">
+        <!-- Import Allocate+ .xls Button -->
+        <button onclick="openImportModal()"
+          class="flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-xl bg-monash-600 hover:bg-monash-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors"
+          title="Import your Monash Allocate+ .xls timetable">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          <span class="hidden lg:inline">Import Allocate+ .xls</span>
+          <span class="lg:hidden">Import</span>
+        </button>
+
         <!-- Pet Game / Focus Mode Toggle -->
         <button id="toggle-game-btn" onclick="toggleGameMode()"
-          class="flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs sm:text-sm font-semibold transition-all bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100"
+          class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border text-xs sm:text-sm font-semibold transition-all bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100"
           title="Toggle Pet Game Sidebar">
-          <span id="toggle-game-icon">🐾</span>
-          <span id="toggle-game-label" class="hidden md:inline">Pet Game: On</span>
-          <span class="w-8 h-4 rounded-full bg-emerald-500 relative inline-flex items-center transition-colors" id="toggle-pill">
-            <span id="toggle-dot" class="w-3 h-3 rounded-full bg-white shadow transform translate-x-4 transition-transform"></span>
+          <span>🐾</span>
+          <span id="toggle-game-label" class="hidden xl:inline">Pet Game: On</span>
+          <span class="w-7 h-4 rounded-full bg-emerald-500 relative inline-flex items-center transition-colors" id="toggle-pill">
+            <span id="toggle-dot" class="w-3 h-3 rounded-full bg-white shadow transform translate-x-3.5 transition-transform"></span>
           </span>
         </button>
 
         <!-- Coin Counter -->
-        <div id="header-coin-badge" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-bold text-xs sm:text-sm shadow-sm transition-transform">
-          <span class="text-base leading-none">🪙</span>
+        <div id="header-coin-badge" class="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-bold text-xs sm:text-sm shadow-xs transition-transform">
+          <span class="text-sm leading-none">🪙</span>
           <span id="coin-count">120</span>
         </div>
 
         <!-- Reset Demo -->
         <button onclick="resetDemo()"
-          class="p-2 sm:px-3 sm:py-1.5 rounded-xl border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-100 text-xs font-medium transition-colors flex items-center gap-1.5"
+          class="p-2 sm:px-2.5 sm:py-1.5 rounded-xl border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-100 text-xs font-medium transition-colors flex items-center gap-1"
           title="Reset demo state">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
           </svg>
-          <span class="hidden lg:inline">Reset Demo</span>
+          <span class="hidden xl:inline">Reset Demo</span>
         </button>
       </div>
     </div>
@@ -136,13 +155,13 @@
   <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5">
     <div id="main-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
-      <!-- LEFT / CENTER PRIMARY CONTENT (Spans 8 cols when game is ON, 12 cols in Focus Mode) -->
+      <!-- LEFT / CENTER PRIMARY CONTENT (8 cols when Pet Game ON, 12 cols in Focus Mode) -->
       <div id="primary-column" class="lg:col-span-8 space-y-5 transition-all duration-300">
 
         <!-- ========== VIEW 1: WEEKLY TIMETABLE ========== -->
         <section id="view-timetable" class="space-y-5">
 
-          <!-- Actionable Reschedule Alert Banner (Visible while FIT2004 replacement is unpicked) -->
+          <!-- Actionable Reschedule Alert Banner (FIT1058 Applied 01 — Fri 1/1 New Year's Day) -->
           <div id="reschedule-banner" class="bg-amber-50 border border-amber-300 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="flex items-start gap-3">
               <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
@@ -153,13 +172,13 @@
               <div>
                 <div class="flex items-center gap-2 flex-wrap">
                   <span class="px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide bg-amber-200/80 text-amber-900 rounded-md">Action Required</span>
-                  <span class="text-xs font-medium text-amber-800">Source: Ed Forum • FIT2004</span>
+                  <span class="text-xs font-medium text-amber-800">Ed Forum • FIT1058 • New Year's Day</span>
                 </div>
                 <h2 class="text-sm sm:text-base font-bold text-slate-900 mt-1">
-                  Class Cancelled: FIT2004 Applied (Mon 9:00–11:00 AM)
+                  FIT1058 Applied 01 (Fri 1/1, 08:00–10:00) is cancelled
                 </h2>
                 <p class="text-xs sm:text-sm text-slate-700 mt-0.5">
-                  Your lecturer offered <strong>3 replacement sessions</strong>. Pick 1 to add to your timetable (clashes are automatically flagged).
+                  Lecturer <strong>Dr Joshua Nah</strong> offered <strong>3 replacement slots</strong> — pick 1 (clashes are automatically detected).
                 </p>
               </div>
             </div>
@@ -177,19 +196,30 @@
 
           <!-- Timetable Card -->
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <!-- Timetable Header & Legend -->
-            <div class="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h1 class="text-base sm:text-lg font-bold text-slate-900">Weekly Timetable</h1>
-                <p class="text-xs text-slate-500">Showing mandatory & confirmed sessions only • Click any class for details</p>
+            <!-- Header + Summary Chips -->
+            <div class="px-4 sm:px-5 py-4 border-b border-slate-100 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h1 class="text-base sm:text-lg font-bold text-slate-900">Weekly Timetable</h1>
+                  <p class="text-xs text-slate-500" id="timetable-subtitle">Week of 28 Dec 2026 – 1 Jan 2027 • Half-hour precision grid • Click any class for details</p>
+                </div>
+
+                <!-- Summary Chips -->
+                <div class="flex flex-wrap items-center gap-2" id="timetable-stats-chips">
+                  <!-- Rendered via JS -->
+                </div>
               </div>
 
-              <!-- Legend + Hide Cancelled Toggle -->
-              <div class="flex flex-wrap items-center gap-3 text-xs font-medium text-slate-600">
-                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-monash-600"></span>Mandatory</span>
-                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>Room / Task Alert</span>
-                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-purple-600"></span>Rescheduled</span>
-                <label class="flex items-center gap-1.5 cursor-pointer select-none pl-2 border-l border-slate-200">
+              <!-- Visual Color Legend & Show Cancelled Toggle -->
+              <div class="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs font-medium text-slate-600">
+                <div class="flex flex-wrap items-center gap-3">
+                  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-monash-600"></span>Regular Class</span>
+                  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>Room / Quiz Alert</span>
+                  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full border border-dashed border-red-500 bg-red-100"></span>Cancelled</span>
+                  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Rescheduled</span>
+                  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full border border-dashed border-purple-500 bg-purple-100"></span>Ghost Preview</span>
+                </div>
+                <label class="flex items-center gap-1.5 cursor-pointer select-none">
                   <input type="checkbox" id="toggle-cancelled-checkbox" checked onchange="toggleShowCancelled()" class="rounded text-monash-600 focus:ring-monash-500">
                   <span>Show Cancelled</span>
                 </label>
@@ -197,37 +227,50 @@
             </div>
 
             <!-- Ghost Preview Active Indicator -->
-            <div id="ghost-preview-bar" class="hidden bg-indigo-50 border-b border-indigo-200 px-4 py-2 flex items-center justify-between text-xs text-indigo-800">
-              <span class="font-medium">👁 <strong>Preview Mode:</strong> Showing all 3 optional replacement slots temporarily on the grid.</span>
-              <button onclick="toggleGhostPreview()" class="underline font-semibold hover:text-indigo-950">Exit Preview</button>
+            <div id="ghost-preview-bar" class="hidden bg-purple-50 border-b border-purple-200 px-4 py-2 flex items-center justify-between text-xs text-purple-900">
+              <span class="font-medium">👁 <strong>Ghost Preview Active:</strong> Comparing all 3 FIT1058 replacement options directly on your schedule. Click any available purple card to select it.</span>
+              <button onclick="toggleGhostPreview(false)" class="underline font-semibold hover:text-purple-950 shrink-0 ml-2">Exit Preview</button>
             </div>
 
-            <!-- Responsive Timetable Grid Container -->
+            <!-- Responsive Timetable Grid (08:00 to 17:00 = 9 hours * 56px = 504px) -->
             <div class="overflow-x-auto">
-              <div class="min-w-[680px] p-4">
+              <div class="min-w-[700px] p-4">
                 <!-- Day Headers -->
-                <div class="grid grid-cols-[64px_repeat(5,1fr)] gap-2 mb-2">
+                <div class="grid grid-cols-[62px_repeat(5,1fr)] gap-2 mb-2">
                   <div></div>
-                  <div class="text-center text-xs font-bold uppercase tracking-wider text-slate-500 py-1">Mon</div>
-                  <div class="text-center text-xs font-bold uppercase tracking-wider text-slate-500 py-1">Tue</div>
-                  <div class="text-center text-xs font-bold uppercase tracking-wider text-slate-500 py-1">Wed</div>
-                  <div class="text-center text-xs font-bold uppercase tracking-wider text-slate-500 py-1">Thu</div>
-                  <div class="text-center text-xs font-bold uppercase tracking-wider text-slate-500 py-1">Fri</div>
+                  <div class="text-center py-1 rounded-lg bg-slate-50 border border-slate-100">
+                    <div class="text-xs font-bold uppercase tracking-wider text-slate-700">Mon</div>
+                    <div class="text-[10px] font-medium text-slate-400">28/12</div>
+                  </div>
+                  <div class="text-center py-1 rounded-lg bg-slate-50 border border-slate-100">
+                    <div class="text-xs font-bold uppercase tracking-wider text-slate-700">Tue</div>
+                    <div class="text-[10px] font-medium text-slate-400">29/12</div>
+                  </div>
+                  <div class="text-center py-1 rounded-lg bg-slate-50 border border-slate-100">
+                    <div class="text-xs font-bold uppercase tracking-wider text-slate-700">Wed</div>
+                    <div class="text-[10px] font-medium text-slate-400">30/12</div>
+                  </div>
+                  <div class="text-center py-1 rounded-lg bg-slate-50 border border-slate-100">
+                    <div class="text-xs font-bold uppercase tracking-wider text-slate-700">Thu</div>
+                    <div class="text-[10px] font-medium text-slate-400">31/12</div>
+                  </div>
+                  <div class="text-center py-1 rounded-lg bg-slate-50 border border-slate-100">
+                    <div class="text-xs font-bold uppercase tracking-wider text-slate-700">Fri</div>
+                    <div class="text-[10px] font-medium text-slate-400">1/1</div>
+                  </div>
                 </div>
 
-                <!-- Grid Body (8:00 AM to 6:00 PM = 10 hours, 52px per hour = 520px total height) -->
-                <div class="grid grid-cols-[64px_repeat(5,1fr)] gap-2 relative">
+                <!-- Grid Body -->
+                <div class="grid grid-cols-[62px_repeat(5,1fr)] gap-2 relative">
                   <!-- Time Labels Column -->
-                  <div class="relative h-[520px] text-[11px] font-medium text-slate-400 select-none" id="time-labels">
-                    <!-- Rendered via JS -->
-                  </div>
+                  <div class="relative h-[504px] text-[11px] font-medium text-slate-400 select-none" id="time-labels"></div>
 
                   <!-- 5 Day Columns -->
-                  <div id="day-col-0" class="relative h-[520px] bg-slate-50/60 rounded-xl border border-slate-100"></div>
-                  <div id="day-col-1" class="relative h-[520px] bg-slate-50/60 rounded-xl border border-slate-100"></div>
-                  <div id="day-col-2" class="relative h-[520px] bg-slate-50/60 rounded-xl border border-slate-100"></div>
-                  <div id="day-col-3" class="relative h-[520px] bg-slate-50/60 rounded-xl border border-slate-100"></div>
-                  <div id="day-col-4" class="relative h-[520px] bg-slate-50/60 rounded-xl border border-slate-100"></div>
+                  <div id="day-col-0" class="relative h-[504px] bg-slate-50/50 rounded-xl border border-slate-100"></div>
+                  <div id="day-col-1" class="relative h-[504px] bg-slate-50/50 rounded-xl border border-slate-100"></div>
+                  <div id="day-col-2" class="relative h-[504px] bg-slate-50/50 rounded-xl border border-slate-100"></div>
+                  <div id="day-col-3" class="relative h-[504px] bg-slate-50/50 rounded-xl border border-slate-100"></div>
+                  <div id="day-col-4" class="relative h-[504px] bg-slate-50/50 rounded-xl border border-slate-100"></div>
                 </div>
               </div>
             </div>
@@ -235,13 +278,12 @@
 
           <!-- Integrated To-Do List & Deadlines Panel -->
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
-            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
               <div>
                 <h2 class="text-base sm:text-lg font-bold text-slate-900">To-Do & Upcoming Deadlines</h2>
-                <p class="text-xs text-slate-500">Complete tasks & exams to earn coins for your study pet</p>
+                <p class="text-xs text-slate-500">Complete tasks, quizzes & rescheduling to earn coins for your study pet</p>
               </div>
               <div class="flex items-center gap-2">
-                <!-- Filter Pills -->
                 <div class="flex bg-slate-100 p-0.5 rounded-lg text-xs font-semibold">
                   <button onclick="setTaskFilter('all')" id="filter-task-all" class="px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm">All</button>
                   <button onclick="setTaskFilter('pending')" id="filter-task-pending" class="px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900">Pending</button>
@@ -253,76 +295,80 @@
               </div>
             </div>
 
-            <!-- Inline Add Task Form (Hidden by default) -->
+            <!-- Task Progress Bar -->
+            <div class="mb-4">
+              <div class="flex items-center justify-between text-xs font-semibold text-slate-600 mb-1">
+                <span>Weekly Task Progress</span>
+                <span id="task-progress-label">0 / 4 Completed</span>
+              </div>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div id="task-progress-bar" class="h-full bg-gradient-to-r from-monash-600 to-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <!-- Inline Add Task Form -->
             <form id="add-task-form" onsubmit="handleAddTask(event)" class="hidden mb-4 p-3.5 bg-slate-50 rounded-xl border border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-              <input type="text" id="new-task-title" required placeholder="Task title (e.g., FIT2004 Lab 5)" class="sm:col-span-5 px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-monash-500 bg-white">
-              <select id="new-task-source" class="sm:col-span-2 px-2.5 py-2 rounded-lg border border-slate-300 text-sm bg-white">
-                <option value="Moodle">Moodle</option>
-                <option value="Ed Forum">Ed Forum</option>
-                <option value="Email">Email</option>
-                <option value="Personal">Personal</option>
-              </select>
+              <input type="text" id="new-task-title" required placeholder="Task title (e.g., FIT1058 Lab Sheet 8)" class="sm:col-span-4 px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-monash-500 bg-white">
+              <input type="text" id="new-task-unit" placeholder="Unit (e.g., FIT1058)" class="sm:col-span-2 px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
               <input type="text" id="new-task-due" placeholder="Due (e.g., Fri 5:00 PM)" class="sm:col-span-3 px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
-              <button type="submit" class="sm:col-span-2 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">Save (+40🪙)</button>
+              <input type="number" id="new-task-reward" value="35" min="10" max="200" step="5" class="sm:col-span-1 px-2 py-2 rounded-lg border border-slate-300 text-sm bg-white text-center" title="Coin reward">
+              <button type="submit" class="sm:col-span-2 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">Add Task</button>
             </form>
 
             <!-- Task List Container -->
-            <div id="task-list" class="space-y-2.5">
-              <!-- Rendered via JS -->
-            </div>
+            <div id="task-list" class="space-y-2.5"></div>
           </div>
         </section>
 
-        <!-- ========== VIEW 2: UNIFIED UPDATES FEED (Email / Ed / Moodle) ========== -->
+        <!-- ========== VIEW 2: UNIFIED UPDATES FEED ========== -->
         <section id="view-feed" class="hidden space-y-4">
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
               <div>
-                <h1 class="text-base sm:text-lg font-bold text-slate-900">Unified Student Updates</h1>
-                <p class="text-xs text-slate-500">Grouped announcements from Monash Email, Ed Forum, and Moodle</p>
+                <h1 class="text-base sm:text-lg font-bold text-slate-900">Unified Monash Updates</h1>
+                <p class="text-xs text-slate-500">Grouped announcements from Moodle, Ed Forum, and Monash Email</p>
               </div>
-              <!-- Source Filter Chips -->
               <div class="flex flex-wrap gap-1.5" id="feed-filters">
                 <button onclick="setFeedFilter('All')" data-filter="All" class="feed-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-monash-600 text-white">All</button>
                 <button onclick="setFeedFilter('Moodle')" data-filter="Moodle" class="feed-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Moodle</button>
                 <button onclick="setFeedFilter('Ed Forum')" data-filter="Ed Forum" class="feed-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Ed Forum</button>
-                <button onclick="setFeedFilter('Monash Email')" data-filter="Monash Email" class="feed-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Monash Email</button>
+                <button onclick="setFeedFilter('Email')" data-filter="Email" class="feed-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Email</button>
               </div>
             </div>
 
-            <!-- Feed Items -->
-            <div id="feed-list" class="space-y-3">
-              <!-- Rendered via JS -->
-            </div>
+            <div id="feed-list" class="space-y-3"></div>
           </div>
         </section>
 
       </div>
 
-      <!-- RIGHT SIDEBAR: COLLAPSIBLE PET & ROOM REWARD GAME (Spans 4 cols) -->
+      <!-- RIGHT SIDEBAR: COLLAPSIBLE PET & ROOM REWARD GAME -->
       <aside id="game-sidebar" class="lg:col-span-4 space-y-4 game-panel-transition">
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <!-- Room Header -->
           <div class="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between">
             <div>
               <h2 class="text-base font-bold text-slate-900 flex items-center gap-1.5">
-                <span>🏡</span> Study Room
+                <span>🏡</span> Cozy Study Room
               </h2>
-              <p class="text-xs text-slate-500" id="active-pet-status">Companion: Calico Cat • Happy</p>
+              <p class="text-xs text-slate-500" id="active-pet-status">Mochi the Bear • Ready to study</p>
             </div>
             <button onclick="petCompanion()" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-semibold transition-colors flex items-center gap-1">
               <span>❤️</span> Pet
             </button>
           </div>
 
-          <!-- Interactive SVG Cozy Study Room -->
-          <div class="relative bg-gradient-to-b from-emerald-50/80 to-amber-50/50 p-4 flex items-center justify-center overflow-hidden">
+          <!-- Interactive SVG Study Room -->
+          <div class="relative bg-gradient-to-b from-emerald-50/70 to-amber-50/50 p-4 flex flex-col items-center justify-center overflow-hidden">
+            <!-- Speech Bubble -->
+            <div id="pet-speech-bubble" class="mb-2 px-3 py-1.5 rounded-xl bg-white/95 border border-slate-200 shadow-xs text-xs font-medium text-slate-700 text-center max-w-[260px] transition-all">
+              Click me for a study boost! 💪
+            </div>
+
             <!-- Floating Hearts Container -->
             <div id="hearts-container" class="pointer-events-none absolute inset-0 flex items-center justify-center z-10"></div>
 
             <svg id="pet-room-svg" viewBox="0 0 320 220" class="w-full max-w-[320px] h-auto drop-shadow-sm select-none">
-              <!-- Room Floor & Walls -->
-              <polygon points="160,18 300,90 160,162 20,90" fill="#e2e8f0" />
               <!-- Left Wall -->
               <polygon points="20,90 160,18 160,120 20,192" fill="#d1fae5" stroke="#a7f3d0" stroke-width="1.5" />
               <!-- Right Wall -->
@@ -330,17 +376,29 @@
               <!-- Wooden Floor -->
               <polygon points="160,120 300,192 160,218 20,192" fill="#fde68a" stroke="#fcd34d" stroke-width="1.5" />
               <!-- Cozy Rug -->
-              <ellipse cx="160" cy="176" rx="58" ry="22" fill="#fca5a5" opacity="0.75" />
-              <ellipse cx="160" cy="176" rx="48" ry="16" fill="#fecaca" opacity="0.85" />
+              <ellipse cx="160" cy="176" rx="58" ry="22" fill="#fca5a5" opacity="0.7" />
+              <ellipse cx="160" cy="176" rx="46" ry="16" fill="#fecaca" opacity="0.85" />
 
-              <!-- Window on Left Wall -->
+              <!-- Window on Left Wall (Default Sky vs Sunset View) -->
               <g>
-                <polygon points="55,82 115,52 115,105 55,135" fill="#bae6fd" stroke="#ffffff" stroke-width="4" />
+                <polygon id="window-sky" points="55,82 115,52 115,105 55,135" fill="#bae6fd" stroke="#ffffff" stroke-width="4" />
+                <!-- DECORATION: Window Sunset View -->
+                <g id="decor-sunset" class="hidden">
+                  <polygon points="55,82 115,52 115,105 55,135" fill="url(#sunsetGrad)" stroke="#ffffff" stroke-width="4" />
+                  <circle cx="92" cy="84" r="10" fill="#fde047" opacity="0.95" />
+                </g>
+                <defs>
+                  <linearGradient id="sunsetGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#f97316"/>
+                    <stop offset="55%" stop-color="#fb7185"/>
+                    <stop offset="100%" stop-color="#6366f1"/>
+                  </linearGradient>
+                </defs>
                 <line x1="85" y1="67" x2="85" y2="120" stroke="#ffffff" stroke-width="3" />
                 <line x1="55" y1="108" x2="115" y2="78" stroke="#ffffff" stroke-width="3" />
               </g>
 
-              <!-- DECORATION: Fairy Lights (toggleable) -->
+              <!-- DECORATION: Fairy Lights -->
               <g id="decor-fairy-lights" class="hidden">
                 <path d="M 35 88 Q 95 65 158 36 Q 225 65 285 95" fill="none" stroke="#94a3b8" stroke-width="1.5" />
                 <circle cx="55" cy="79" r="4" fill="#fde047" />
@@ -352,18 +410,26 @@
                 <circle cx="255" cy="82" r="4" fill="#fde047" />
               </g>
 
-              <!-- DECORATION: Mini Bookshelf (toggleable) -->
+              <!-- DECORATION: Cozy Bookshelf -->
               <g id="decor-bookshelf" class="hidden">
-                <rect x="200" y="92" width="44" height="58" rx="3" fill="#b45309" stroke="#78350f" stroke-width="1.5" />
-                <rect x="205" y="98" width="34" height="14" fill="#fef3c7" />
-                <rect x="205" y="117" width="34" height="14" fill="#fef3c7" />
-                <rect x="205" y="136" width="34" height="10" fill="#fef3c7" />
-                <!-- Books -->
-                <rect x="208" y="100" width="6" height="12" fill="#2563eb" />
-                <rect x="215" y="102" width="6" height="10" fill="#ef4444" />
-                <rect x="223" y="99" width="7" height="13" fill="#10b981" />
-                <rect x="210" y="119" width="8" height="12" fill="#8b5cf6" />
-                <rect x="220" y="121" width="6" height="10" fill="#f59e0b" />
+                <rect x="202" y="92" width="44" height="58" rx="3" fill="#b45309" stroke="#78350f" stroke-width="1.5" />
+                <rect x="207" y="98" width="34" height="14" fill="#fef3c7" />
+                <rect x="207" y="117" width="34" height="14" fill="#fef3c7" />
+                <rect x="207" y="136" width="34" height="10" fill="#fef3c7" />
+                <rect x="210" y="100" width="6" height="12" fill="#2563eb" />
+                <rect x="217" y="102" width="6" height="10" fill="#ef4444" />
+                <rect x="225" y="99" width="7" height="13" fill="#10b981" />
+                <rect x="212" y="119" width="8" height="12" fill="#8b5cf6" />
+                <rect x="222" y="121" width="6" height="10" fill="#f59e0b" />
+              </g>
+
+              <!-- DECORATION: Mini Aquarium -->
+              <g id="decor-aquarium" class="hidden">
+                <rect x="248" y="134" width="34" height="26" rx="3" fill="#38bdf8" stroke="#0284c7" stroke-width="2" opacity="0.9" />
+                <rect x="250" y="152" width="30" height="6" fill="#fde047" />
+                <ellipse cx="262" cy="144" rx="5" ry="3" fill="#f97316" />
+                <polygon points="267,144 271,141 271,147" fill="#f97316" />
+                <circle cx="256" cy="139" r="1.5" fill="#ffffff" />
               </g>
 
               <!-- Study Desk -->
@@ -372,26 +438,27 @@
                 <line x1="120" y1="132" x2="120" y2="164" stroke="#92400e" stroke-width="4" />
                 <line x1="142" y1="142" x2="142" y2="174" stroke="#92400e" stroke-width="4" />
                 <line x1="210" y1="118" x2="210" y2="150" stroke="#92400e" stroke-width="4" />
-                <!-- Laptop on desk -->
+                <!-- Laptop -->
                 <polygon points="145,116 172,107 182,113 155,122" fill="#334155" />
                 <polygon points="148,100 172,92 172,107 148,115" fill="#60a5fa" stroke="#1e293b" stroke-width="1.5" />
               </g>
 
-              <!-- DECORATION: Warm Desk Lamp (toggleable) -->
+              <!-- DECORATION: Warm Desk Lamp -->
               <g id="decor-lamp" class="hidden">
                 <line x1="194" y1="110" x2="194" y2="92" stroke="#475569" stroke-width="2.5" />
                 <polygon points="184,94 204,94 199,83 189,83" fill="#f59e0b" />
                 <ellipse cx="194" cy="106" rx="16" ry="8" fill="#fef08a" opacity="0.45" />
               </g>
 
-              <!-- DECORATION: Matcha Latte (toggleable) -->
-              <g id="decor-matcha" class="hidden">
-                <rect x="130" y="118" width="11" height="13" rx="2" fill="#ffffff" stroke="#cbd5e1" stroke-width="1" />
-                <rect x="131" y="121" width="9" height="8" fill="#84cc16" />
-                <line x1="136" y1="112" x2="136" y2="120" stroke="#15803d" stroke-width="1.5" />
+              <!-- DECORATION: Study Coffee Mug -->
+              <g id="decor-coffee" class="hidden">
+                <rect x="129" y="119" width="11" height="11" rx="2" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" />
+                <path d="M 140 121 Q 144 124 140 127" fill="none" stroke="#94a3b8" stroke-width="1.5" />
+                <rect x="131" y="120" width="7" height="3" fill="#78350f" />
+                <path d="M 133 116 Q 134 113 133 111" fill="none" stroke="#cbd5e1" stroke-width="1.2" />
               </g>
 
-              <!-- DECORATION: Monstera Plant (toggleable) -->
+              <!-- DECORATION: Monstera Plant -->
               <g id="decor-plant" class="hidden">
                 <polygon points="62,155 82,155 78,175 66,175" fill="#ea580c" />
                 <ellipse cx="72" cy="145" rx="14" ry="9" fill="#16a34a" transform="rotate(-20 72 145)" />
@@ -399,10 +466,8 @@
                 <ellipse cx="70" cy="136" rx="10" ry="7" fill="#15803d" />
               </g>
 
-              <!-- ACTIVE PET SLOT (Center Rug) -->
-              <g id="active-pet-group" class="animate-float cursor-pointer" onclick="petCompanion()">
-                <!-- Rendered dynamically via JS based on equipped pet -->
-              </g>
+              <!-- ACTIVE PET SLOT -->
+              <g id="active-pet-group" class="animate-float cursor-pointer" onclick="petCompanion()"></g>
             </svg>
           </div>
 
@@ -416,10 +481,7 @@
               <span class="text-xs font-semibold text-amber-700">Balance: <span id="shop-coin-balance">120</span> 🪙</span>
             </div>
 
-            <!-- Shop Items Grid -->
-            <div id="shop-items" class="grid grid-cols-2 gap-2.5">
-              <!-- Rendered via JS -->
-            </div>
+            <div id="shop-items" class="grid grid-cols-2 gap-2.5 max-h-[260px] overflow-y-auto pr-0.5"></div>
           </div>
         </div>
       </aside>
@@ -427,14 +489,60 @@
     </div>
   </main>
 
-  <!-- ==================== MODAL 1: RESCHEDULE PICKER (OPTION 2) ==================== -->
+  <!-- ==================== MODAL 1: IMPORT ALLOCATE+ .XLS ==================== -->
+  <div id="import-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden animate-pop">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-monash-600">Client-Side Parser</span>
+          <h3 class="text-lg font-bold text-slate-900">Import Allocate+ Timetable</h3>
+        </div>
+        <button onclick="closeImportModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <p class="text-xs sm:text-sm text-slate-600">
+          Upload your Monash Allocate+ Excel export (<strong>.xls</strong>, <strong>.xlsx</strong>, or <strong>.csv</strong>) — parsed <strong>100% locally in your browser</strong>. No Monash password required.
+        </p>
+
+        <!-- Drag & Drop Zone -->
+        <div id="drop-zone"
+          class="border-2 border-dashed border-slate-300 hover:border-monash-500 rounded-2xl p-6 text-center transition-colors cursor-pointer bg-slate-50/70"
+          onclick="document.getElementById('xls-file-input').click()">
+          <input type="file" id="xls-file-input" accept=".xls,.xlsx,.csv" class="hidden" onchange="handleFileSelect(event)">
+          <div class="w-12 h-12 rounded-2xl bg-monash-50 text-monash-600 flex items-center justify-center mx-auto mb-3">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+            </svg>
+          </div>
+          <div class="text-sm font-bold text-slate-900">Click to browse or drag & drop</div>
+          <div class="text-xs text-slate-500 mt-1">Supports Allocate+ exports (e.g. timetable-37730118.xls)</div>
+        </div>
+
+        <div class="text-[11px] text-slate-500 bg-slate-50 p-3 rounded-xl border border-slate-100 space-y-1">
+          <div class="font-semibold text-slate-700">Auto-handled Monash quirks:</div>
+          <div>• Skips blank row 1 automatically & reads row 2 headers</div>
+          <div>• Cleans unit codes (<code class="text-monash-700">FIT1045_MA_...</code> → <code class="text-monash-700">FIT1045</code>) & room names</div>
+          <div>• Supports 30-min start times (e.g. <code class="text-monash-700">08:30</code>) & recalculates clashes</div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-100 flex justify-end">
+        <button onclick="closeImportModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-200/70">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: RESCHEDULE PICKER (OPTION 2) ==================== -->
   <div id="reschedule-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-pop">
       <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
         <div>
-          <span class="text-[11px] font-bold uppercase tracking-wider text-monash-600">Replacement Picker</span>
-          <h3 class="text-lg font-bold text-slate-900">FIT2004 Applied — Replacement</h3>
-          <p class="text-xs text-slate-500">Original cancelled session: Monday, 9:00–11:00 AM</p>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-monash-600">Option 2 Replacement Picker</span>
+          <h3 class="text-lg font-bold text-slate-900">FIT1058 Applied 01 — Replacement</h3>
+          <p class="text-xs text-slate-500">Cancelled: Fri 1/1, 08:00–10:00 (New Year's Day)</p>
         </div>
         <button onclick="closeRescheduleModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -442,17 +550,13 @@
       </div>
 
       <div class="p-5 space-y-3">
-        <p class="text-sm text-slate-600">Choose <strong>1 of 3</strong> replacement sessions offered by your lecturer. We automatically checked your timetable for clashes:</p>
+        <p class="text-sm text-slate-600">Pick <strong>1 of 3</strong> replacement sessions offered by Dr Joshua Nah. Clashes against your current timetable are checked automatically:</p>
 
-        <!-- Radio Options Container -->
-        <div id="reschedule-options-list" class="space-y-2.5">
-          <!-- Rendered via JS -->
-        </div>
+        <div id="reschedule-options-list" class="space-y-2.5"></div>
 
-        <!-- Preview All Toggle inside Modal -->
         <div class="pt-2 flex items-center justify-between text-xs text-slate-500 border-t border-slate-100">
-          <span>Want to see how all 3 look on your week?</span>
-          <button onclick="closeRescheduleModal(); toggleGhostPreview(true);" class="text-monash-600 font-semibold hover:underline">
+          <span>Want to compare all 3 visually on your week?</span>
+          <button onclick="closeRescheduleModal(); toggleGhostPreview(true);" class="text-purple-700 font-semibold hover:underline">
             Preview all 3 on timetable →
           </button>
         </div>
@@ -461,25 +565,19 @@
       <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2.5">
         <button onclick="closeRescheduleModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-200/70 transition-colors">Cancel</button>
         <button id="confirm-reschedule-btn" onclick="confirmReschedule()" disabled
-          class="px-4 py-2 rounded-xl text-sm font-semibold bg-monash-600 text-white hover:bg-monash-700 disabled:opacity-40 disabled:cursor-not-allowed shadow-sm transition-all">
-          Confirm Replacement
+          class="px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed shadow-sm transition-all">
+          Confirm Replacement (+30 🪙)
         </button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== MODAL 2: CLASS DETAIL DRAWER / MODAL ==================== -->
+  <!-- ==================== MODAL 3: CLASS DETAIL MODAL ==================== -->
   <div id="class-detail-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden animate-pop">
-      <div id="detail-modal-header" class="px-5 py-4 border-b border-slate-100 flex items-start justify-between gap-3">
-        <!-- Rendered via JS -->
-      </div>
-      <div id="detail-modal-body" class="p-5 space-y-4 text-sm text-slate-700">
-        <!-- Rendered via JS -->
-      </div>
-      <div id="detail-modal-footer" class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
-        <!-- Rendered via JS -->
-      </div>
+      <div id="detail-modal-header" class="px-5 py-4 border-b border-slate-100 flex items-start justify-between gap-3"></div>
+      <div id="detail-modal-body" class="p-5 space-y-4 text-sm text-slate-700"></div>
+      <div id="detail-modal-footer" class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2"></div>
     </div>
   </div>
 
@@ -489,57 +587,73 @@
   <!-- ==================== APPLICATION LOGIC ==================== -->
   <script>
     // =========================================================================
-    // 1. DEFAULT STATE & DATA (Monash University Realistic Demo Data)
+    // 1. CONSTANTS & DEFAULT REAL MONASH MALAYSIA DATA
     // =========================================================================
-    const STORAGE_KEY = 'monashmate_state_v1';
+    const STORAGE_KEY = 'monashmate_state_v2';
     const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
-    const START_HOUR = 8;  // 8:00 AM
-    const END_HOUR = 18;   // 6:00 PM
-    const PX_PER_HOUR = 52;
+    const DAY_DATES = ['28/12', '29/12', '30/12', '31/12', '1/1'];
+    const START_HOUR = 8;   // 08:00
+    const END_HOUR = 17;    // 17:00
+    const PX_PER_HOUR = 56; // 9 hours * 56px = 504px
 
     const REPLACEMENT_OPTIONS = [
       {
-        id: 'opt-1',
-        day: 1, // Tuesday
+        id: 'opt-a',
+        code: 'Option A',
+        day: 0, // Mon
+        date: '28/12',
+        start: 10,
+        end: 12,
+        label: 'Mon 10:00–12:00',
+        room: 'ClassRoom 9403',
+        staff: 'Dr Joshua Nah'
+      },
+      {
+        id: 'opt-b',
+        code: 'Option B',
+        day: 1, // Tue
+        date: '29/12',
         start: 9,
         end: 11,
-        label: 'Tuesday, 9:00–11:00 AM',
-        room: 'Woodside Building G12',
-        group: 'Replacement Option 1'
+        label: 'Tue 09:00–11:00',
+        room: 'ClassRoom 9403',
+        staff: 'Ms Sheila Ilangovan'
       },
       {
-        id: 'opt-2',
-        day: 1, // Tuesday
-        start: 12,
-        end: 14,
-        label: 'Tuesday, 12:00–2:00 PM',
-        room: 'Learning & Teaching Building 112',
-        group: 'Replacement Option 2'
-      },
-      {
-        id: 'opt-3',
-        day: 2, // Wednesday
-        start: 13,
-        end: 14,
-        label: 'Wednesday, 1:00–2:00 PM',
-        room: 'Clayton Campus — Engineering 60',
-        group: 'Replacement Option 3'
+        id: 'opt-c',
+        code: 'Option C',
+        day: 1, // Tue
+        date: '29/12',
+        start: 14,
+        end: 16,
+        label: 'Tue 14:00–16:00',
+        room: 'ClassRoom 9405',
+        staff: 'Dr Joshua Nah'
       }
+    ];
+
+    const PET_MESSAGES = [
+      "You've got this! FIT1058 logic is no match for you! 💡",
+      "Don't forget FIT1051 Java Lab Quiz 1 before Wed 12:00! ☕",
+      "Take a 5-minute stretch break — your brain will thank you! 🧘",
+      "Monash Malaysia pride! Let's earn some coins today! 🪙",
+      "Clean code, clean timetable, happy study buddy! ✨"
     ];
 
     const SHOP_CATALOG = {
       pets: [
-        { id: 'cat', name: 'Calico Cat', emoji: '🐱', price: 0, desc: 'Cozy study buddy' },
-        { id: 'corgi', name: 'Corgi Pup', emoji: '🐶', price: 80, desc: 'Loves algorithms' },
-        { id: 'capybara', name: 'Capybara', emoji: '🦫', price: 120, desc: 'Chill exam vibes' },
-        { id: 'owl', name: 'Study Owl', emoji: '🦉', price: 150, desc: 'Late-night coder' }
+        { id: 'bear', name: 'Mochi the Bear', emoji: '🐻', price: 0, desc: 'Cozy study bear' },
+        { id: 'cat', name: 'Pixel Cat', emoji: '🐱', price: 75, desc: 'Loves Java & naps' },
+        { id: 'shiba', name: 'Study Shiba', emoji: '🐕', price: 110, desc: 'Always on time' }
       ],
       decor: [
-        { id: 'plant', name: 'Monstera Plant', emoji: '🪴', price: 50, svgId: 'decor-plant' },
+        { id: 'plant', name: 'Monstera Plant', emoji: '🪴', price: 45, svgId: 'decor-plant' },
+        { id: 'lamp', name: 'Warm Desk Lamp', emoji: '💡', price: 55, svgId: 'decor-lamp' },
+        { id: 'coffee', name: 'Study Coffee Mug', emoji: '☕', price: 35, svgId: 'decor-coffee' },
         { id: 'fairy-lights', name: 'Fairy Lights', emoji: '✨', price: 60, svgId: 'decor-fairy-lights' },
-        { id: 'lamp', name: 'Warm Desk Lamp', emoji: '💡', price: 70, svgId: 'decor-lamp' },
-        { id: 'matcha', name: 'Matcha Latte', emoji: '🍵', price: 40, svgId: 'decor-matcha' },
-        { id: 'bookshelf', name: 'Mini Bookshelf', emoji: '📚', price: 90, svgId: 'decor-bookshelf' }
+        { id: 'bookshelf', name: 'Cozy Bookshelf', emoji: '📚', price: 80, svgId: 'decor-bookshelf' },
+        { id: 'aquarium', name: 'Mini Aquarium', emoji: '🐠', price: 95, svgId: 'decor-aquarium' },
+        { id: 'sunset', name: 'Window Sunset View', emoji: '🌇', price: 70, svgId: 'decor-sunset' }
       ]
     };
 
@@ -550,138 +664,165 @@
         currentView: 'timetable',
         showCancelled: true,
         ghostPreview: false,
-        selectedReplacementId: null, // null until user picks Option 2 or 3
+        selectedReplacementId: null,
         tempSelectedOptionId: null,
+        importedFileName: null,
         taskFilter: 'all',
         feedFilter: 'All',
         shopTab: 'pets',
-        equippedPet: 'cat',
-        unlockedPets: ['cat'],
+        equippedPet: 'bear',
+        unlockedPets: ['bear'],
         unlockedDecor: ['plant'],
         equippedDecor: ['plant'],
         classes: [
           {
-            id: 'cls-fit2004-mon',
-            code: 'FIT2004',
-            title: 'Algorithms & Data Structures',
-            type: 'Applied',
-            day: 0, // Mon
-            start: 9,
-            end: 11,
-            room: 'Woodside G12',
-            status: 'cancelled', // cancelled | mandatory | alert | rescheduled
-            source: 'Ed Forum',
-            note: 'Monday 9–11 AM session cancelled due to public holiday / lecturer travel. Please choose 1 of 3 replacement sessions.'
-          },
-          {
-            id: 'cls-fit2099-mon',
-            code: 'FIT2099',
-            title: 'Object-Oriented Design',
-            type: 'Lecture',
-            day: 0, // Mon
-            start: 13,
-            end: 15,
-            room: 'South One Lecture Theatre',
-            status: 'mandatory',
-            source: 'Moodle',
-            note: 'Week 7: Design Patterns & SOLID Principles.'
-          },
-          {
-            id: 'cls-fit2014-tue',
-            code: 'FIT2014',
-            title: 'Theory of Computation',
-            type: 'Workshop',
+            id: 'cls-fit1047-tue',
+            code: 'FIT1047',
+            title: 'INTRO CSN&SEC',
+            session: 'Workshop 02',
             day: 1, // Tue
+            date: '29/12',
             start: 9,
             end: 11,
-            room: 'Learning & Teaching Building 204',
+            room: 'Active Learning Classroom 9501',
+            staff: 'Dr R Logeswaran, Mr Ong Teng Sian',
             status: 'mandatory',
-            source: 'Moodle',
-            note: 'Mandatory attendance for Turing Machines worksheet.'
+            source: 'Allocate+',
+            note: 'Week 9 Computer Systems, Networks & Security workshop.'
           },
           {
-            id: 'cls-fit2099-wed',
-            code: 'FIT2099',
-            title: 'Object-Oriented Design',
-            type: 'Studio',
+            id: 'cls-fit1058-wed',
+            code: 'FIT1058',
+            title: 'FOUNDATIONS OF COMPUTING',
+            session: 'Seminar 02',
             day: 2, // Wed
-            start: 10,
-            end: 12,
-            room: 'Learning & Teaching Building 201',
-            oldRoom: 'Woodside G04',
-            status: 'alert',
-            alertBadge: 'Room Changed',
-            source: 'Monash Email',
-            note: 'Room relocated from Woodside G04 to Learning & Teaching Building 201 for Week 7 only due to AV maintenance.'
+            date: '30/12',
+            start: 8.5, // 08:30
+            end: 11.5,  // 11:30
+            room: 'Audi 2 6117',
+            staff: 'Mr Soo Wooi King, Ms Sheila Ilangovan',
+            status: 'mandatory',
+            source: 'Allocate+',
+            note: '3-hour seminar starting at 08:30 AM. Covers Formal Languages & Computability.'
           },
           {
-            id: 'cls-fit2102-thu',
-            code: 'FIT2102',
-            title: 'Programming Paradigms',
-            type: 'Applied',
-            day: 3, // Thu
-            start: 13,
-            end: 15,
-            room: 'Menzies Building E154',
+            id: 'cls-fit1051-wed',
+            code: 'FIT1051',
+            title: 'PROG FUNDAMENTALS IN JAVA',
+            session: 'Workshop 02',
+            day: 2, // Wed
+            date: '30/12',
+            start: 12,
+            end: 14,
+            room: 'Active Learning Classroom 9501',
+            staff: 'Dr Tan Choon Ling, Ms Moganavatsala Jeevanantham',
             status: 'alert',
             alertBadge: 'Quiz Due',
             source: 'Moodle',
-            note: 'In-class Functional Programming Quiz 3 closes at 11:59 PM tonight. Bring your laptop.'
+            note: 'Java Lab Quiz 1 is due before class (Wed 30/12, 12:00 PM) on Moodle.'
           },
           {
-            id: 'cls-fit2004-fri',
-            code: 'FIT2004',
-            title: 'Algorithms & Data Structures',
-            type: 'Lecture',
+            id: 'cls-fit1045-thu',
+            code: 'FIT1045',
+            title: 'SOFTWARE DEV 1 FOUNDATIONS',
+            session: 'Applied 03',
+            day: 3, // Thu
+            date: '31/12',
+            start: 10,
+            end: 13,
+            room: 'Building 2 Lab 2-4-05',
+            oldRoom: 'ClassRoom 9403',
+            status: 'alert',
+            alertBadge: 'Room Changed',
+            source: 'Email',
+            note: 'Classroom changed from ClassRoom 9403 to Building 2 Lab 2-4-05 for this week (announced via Monash Email).'
+          },
+          {
+            id: 'cls-fit1051-thu',
+            code: 'FIT1051',
+            title: 'PROG FUNDAMENTALS IN JAVA',
+            session: 'Applied 01',
+            day: 3, // Thu
+            date: '31/12',
+            start: 14,
+            end: 16,
+            room: 'Clab 2-4-07',
+            staff: 'Dr Tan Choon Ling, Ms Natalia Ahmed',
+            status: 'mandatory',
+            source: 'Allocate+',
+            note: 'Hands-on Java OOP & Collections lab.'
+          },
+          {
+            id: 'cls-fit1058-fri',
+            code: 'FIT1058',
+            title: 'FOUNDATIONS OF COMPUTING',
+            session: 'Applied 01',
             day: 4, // Fri
+            date: '1/1',
+            start: 8,
+            end: 10,
+            room: 'ClassRoom 9403',
+            staff: 'Dr Joshua Nah, Ms Sheila Ilangovan',
+            status: 'cancelled',
+            source: 'Ed Forum',
+            note: 'Cancelled due to New Year\'s Day public holiday (Fri 1/1). Lecturer Dr Joshua Nah offered 3 replacement slots.'
+          },
+          {
+            id: 'cls-fit1047-fri',
+            code: 'FIT1047',
+            title: 'INTRO CSN&SEC',
+            session: 'Applied 04',
+            day: 4, // Fri
+            date: '1/1',
             start: 11,
             end: 13,
-            room: 'Campus Centre Cinema',
+            room: 'ClassRoom 9304',
+            staff: 'Mr Ong Teng Sian',
             status: 'mandatory',
-            source: 'Moodle',
-            note: 'Dynamic Programming & Shortest Paths.'
+            source: 'Allocate+',
+            note: 'Applied networking & security lab.'
           }
         ],
         tasks: [
           {
             id: 'task-reschedule',
-            title: 'Choose replacement for cancelled Mon 9–11 AM FIT2004 class',
-            unit: 'FIT2004',
+            title: 'Choose replacement slot for FIT1058 Applied 01',
+            unit: 'FIT1058',
             source: 'Ed Forum',
             startDate: 'Today',
-            dueDate: 'Before Tue 9:00 AM',
+            dueDate: 'Before Mon 28/12',
             reward: 30,
             completed: false,
             isRescheduleTask: true
           },
           {
-            id: 'task-quiz3',
-            title: 'Complete FIT2102 Functional Programming Quiz 3',
-            unit: 'FIT2102',
+            id: 'task-quiz1',
+            title: 'Complete FIT1051 Java Lab Quiz 1',
+            unit: 'FIT1051',
             source: 'Moodle',
-            startDate: 'Mon 9:00 AM',
-            dueDate: 'Thu 11:59 PM',
-            reward: 50,
+            startDate: 'Open Now',
+            dueDate: 'Due Wed 30/12 12:00',
+            reward: 40,
             completed: false
           },
           {
-            id: 'task-a2',
-            title: 'FIT2099 Assignment 2: UML & Java Prototype',
-            unit: 'FIT2099',
+            id: 'task-a1',
+            title: 'Start FIT1045 Assignment 1: Python Foundations',
+            unit: 'FIT1045',
             source: 'Moodle',
-            startDate: 'Opened 18 Dec',
-            dueDate: 'Due 28 Dec, 4:30 PM',
-            reward: 100,
+            startDate: 'Opens 29/12',
+            dueDate: 'Due 5/1',
+            reward: 60,
             completed: false
           },
           {
-            id: 'task-exam',
-            title: 'Review FIT2004 Final Exam Timetable & Seat Allocation',
-            unit: 'FIT2004',
-            source: 'Monash Email',
-            startDate: 'Exam: 14 Jan',
-            dueDate: '9:30 AM (2h 10m)',
-            reward: 80,
+            id: 'task-slides',
+            title: 'Review FIT1047 Week 9 Security Slides',
+            unit: 'FIT1047',
+            source: 'Moodle',
+            startDate: 'Week 9',
+            dueDate: 'Due Fri 1/1',
+            reward: 25,
             completed: false
           }
         ],
@@ -689,45 +830,44 @@
           {
             id: 'feed-1',
             source: 'Ed Forum',
-            unit: 'FIT2004',
-            title: 'Mon 9–11 AM Applied Cancelled — 3 Replacement Slots Available',
-            time: '2 hours ago',
+            unit: 'FIT1058',
+            title: 'Fri 1/1 Applied 01 Cancelled (New Year\'s Day) — Choose 1 of 3 Replacement Slots',
+            time: '1 hour ago',
             unread: true,
             actionType: 'reschedule',
-            body: 'Hi everyone, our Monday 9–11 AM Applied class is cancelled this week. You may attend ANY ONE of the following replacement sessions: Tue 9–11 AM, Tue 12–2 PM, or Wed 1–2 PM.'
+            body: 'Hi all, since Friday 1/1 is New Year\'s Day, FIT1058 Applied 01 (08:00–10:00) is cancelled. Please attend ONE of these replacement sessions: Mon 10:00–12:00 (ClassRoom 9403), Tue 09:00–11:00 (ClassRoom 9403), or Tue 14:00–16:00 (ClassRoom 9405). — Dr Joshua Nah'
           },
           {
             id: 'feed-2',
-            source: 'Monash Email',
-            unit: 'FIT2099',
-            title: 'Classroom Change Notice: Wednesday Studio Moved to LTB 201',
-            time: '5 hours ago',
+            source: 'Email',
+            unit: 'FIT1045',
+            title: 'Room Change Notice: Thu Applied 03 Moved to Building 2 Lab 2-4-05',
+            time: '3 hours ago',
             unread: true,
-            body: 'Due to projector maintenance in Woodside G04, your Wednesday 10:00 AM–12:00 PM FIT2099 Studio has been moved to Learning & Teaching Building (LTB) Room 201. Time remains unchanged.'
+            body: 'Please note that Thursday\'s FIT1045 Applied 03 (10:00–13:00) has been relocated from ClassRoom 9403 to Building 2 Lab 2-4-05. Time remains unchanged.'
           },
           {
             id: 'feed-3',
             source: 'Moodle',
-            unit: 'FIT2102',
-            title: 'Quiz 3 Now Open — Closes Thursday 11:59 PM',
+            unit: 'FIT1051',
+            title: 'Java Lab Quiz 1 Now Open — Due Wed 30/12 at 12:00 PM',
             time: 'Yesterday',
             unread: true,
-            body: 'Quiz 3 covering Monads and Functors is now live on Moodle. You have 45 minutes once started. Complete before Thursday 11:59 PM to avoid late penalties.'
+            body: 'Java Lab Quiz 1 is live on Moodle and must be completed before your Wednesday 12:00 PM Workshop 02 session.'
           },
           {
             id: 'feed-4',
-            source: 'Monash Email',
-            unit: 'FIT2004',
-            title: 'Official Exam Timetable Released — FIT2004 Scheduled for 14 Jan',
+            source: 'Moodle',
+            unit: 'FIT1047',
+            title: 'Week 9 Security Slides & Exam Prep Checklist Uploaded',
             time: '2 days ago',
-            unread: false,
-            body: 'Your personal Monash exam timetable is now available. FIT2004 Algorithms & Data Structures exam is scheduled for 14 January at 9:30 AM (Clayton Sports Hall).'
+            unread: true,
+            body: 'Dr R Logeswaran has uploaded the Week 9 Network Security slides and exam preparation topics. Please review before Friday\'s Applied 04 session.'
           }
         ]
       };
     }
 
-    // Load or initialize state
     let state = loadState();
 
     function loadState() {
@@ -752,14 +892,144 @@
       localStorage.removeItem(STORAGE_KEY);
       state = getDefaultState();
       renderAll();
-      showToast('Demo state reset! Ready to test rescheduling again.', 'info');
+      showToast('Demo reset to your Monash Malaysia Allocate+ timetable!', 'info');
     }
 
     // =========================================================================
-    // 2. CLASH DETECTION & RESCHEDULING LOGIC
+    // 2. LIVE CLIENT-SIDE ALLOCATE+ .XLS PARSER (SheetJS)
     // =========================================================================
+    function openImportModal() {
+      document.getElementById('import-modal').classList.remove('hidden');
+    }
+
+    function closeImportModal() {
+      document.getElementById('import-modal').classList.add('hidden');
+    }
+
+    function handleFileSelect(event) {
+      const file = event.target.files[0];
+      if (file) processAllocateFile(file);
+      event.target.value = '';
+    }
+
+    // Setup Drag & Drop listeners
+    window.addEventListener('DOMContentLoaded', () => {
+      const dropZone = document.getElementById('drop-zone');
+      if (!dropZone) return;
+      ['dragenter', 'dragover'].forEach(evt => {
+        dropZone.addEventListener(evt, e => {
+          e.preventDefault();
+          dropZone.classList.add('border-monash-600', 'bg-monash-50');
+        });
+      });
+      ['dragleave', 'drop'].forEach(evt => {
+        dropZone.addEventListener(evt, e => {
+          e.preventDefault();
+          dropZone.classList.remove('border-monash-600', 'bg-monash-50');
+        });
+      });
+      dropZone.addEventListener('drop', e => {
+        const file = e.dataTransfer.files[0];
+        if (file) processAllocateFile(file);
+      });
+    });
+
+    async function processAllocateFile(file) {
+      try {
+        if (typeof XLSX === 'undefined') {
+          showToast('SheetJS library failed to load. Please check your connection.', 'error');
+          return;
+        }
+        const buffer = await file.arrayBuffer();
+        const workbook = XLSX.read(buffer, { type: 'array' });
+        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+
+        // Detect whether headers are on row 0 or row 1 (Monash Allocate+ has blank row 0)
+        const rawMatrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+        let headerRowIndex = 0;
+        for (let i = 0; i < Math.min(5, rawMatrix.length); i++) {
+          const rowText = rawMatrix[i].map(c => String(c).toLowerCase()).join('|');
+          if (rowText.includes('subject code') && rowText.includes('day') && rowText.includes('time')) {
+            headerRowIndex = i;
+            break;
+          }
+        }
+
+        const rows = XLSX.utils.sheet_to_json(sheet, { range: headerRowIndex, defval: '' });
+        const dayMap = { mon: 0, tue: 1, wed: 2, thu: 3, fri: 4 };
+        const parsedClasses = [];
+
+        rows.forEach((row, idx) => {
+          const subjRaw = String(row['Subject Code'] || '').trim();
+          const dayRaw = String(row['Day'] || '').trim().slice(0, 3).toLowerCase();
+          const timeRaw = String(row['Time'] || '').trim();
+          const durRaw = String(row['Duration'] || '').trim();
+
+          if (!subjRaw || !(dayRaw in dayMap) || !timeRaw) return;
+
+          // Parse HH:MM to fractional hour (e.g. 08:30 -> 8.5)
+          const [h, m] = timeRaw.split(':').map(Number);
+          if (isNaN(h)) return;
+          const start = h + (isNaN(m) ? 0 : m / 60);
+          const duration = parseFloat(durRaw.replace(/[^\d.]/g, '')) || 1;
+          const end = start + duration;
+
+          const code = subjRaw.split('_')[0];
+          const group = String(row['Group'] || '').trim();
+          const activity = String(row['Activity'] || '').trim();
+          const paddedAct = activity ? activity.padStart(2, '0') : '';
+          const session = [group, paddedAct].filter(Boolean).join(' ') || 'Session';
+          const room = String(row['Location'] || 'TBA').replace(/^MA_/, '').replace(/_/g, ' ').trim();
+          const staff = String(row['Staff'] || 'TBA').trim();
+          const date = String(row['Dates'] || DAY_DATES[dayMap[dayRaw]]).trim();
+
+          parsedClasses.push({
+            id: `cls-imp-${idx}-${Date.now()}`,
+            code,
+            title: String(row['Description'] || code).trim(),
+            session,
+            day: dayMap[dayRaw],
+            date,
+            start,
+            end,
+            room,
+            staff,
+            status: 'mandatory',
+            source: 'Allocate+',
+            note: `Imported from ${file.name} (${duration} hr${duration !== 1 ? 's' : ''}).`
+          });
+        });
+
+        if (parsedClasses.length === 0) {
+          showToast('No valid Allocate+ sessions found in that file.', 'error');
+          return;
+        }
+
+        state.classes = parsedClasses;
+        state.importedFileName = file.name;
+        state.selectedReplacementId = null;
+        state.ghostPreview = false;
+
+        saveState();
+        closeImportModal();
+        renderAll();
+        showToast(`Imported ${parsedClasses.length} sessions from "${file.name}"!`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Error reading file. Please upload a valid Allocate+ .xls/.xlsx/.csv file.', 'error');
+      }
+    }
+
+    // =========================================================================
+    // 3. TIME FORMATTING & CLASH DETECTION
+    // =========================================================================
+    function formatTime24(decimalHour) {
+      const h = Math.floor(decimalHour);
+      const m = Math.round((decimalHour - h) * 60);
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
     function checkClash(day, start, end) {
-      // Check against all non-cancelled, non-replacement classes
       return state.classes.find(c =>
         c.status !== 'cancelled' &&
         c.status !== 'rescheduled' &&
@@ -792,38 +1062,40 @@
       REPLACEMENT_OPTIONS.forEach(opt => {
         const clashingClass = checkClash(opt.day, opt.start, opt.end);
         const isSelected = state.tempSelectedOptionId === opt.id;
-        const isDisabled = Boolean(clashingClass);
+        const hasClash = Boolean(clashingClass);
 
         const card = document.createElement('div');
         card.className = `p-3.5 rounded-xl border transition-all flex items-start justify-between gap-3 ${
-          isDisabled
-            ? 'bg-red-50/60 border-red-200 opacity-80 cursor-not-allowed'
+          hasClash
+            ? 'bg-red-50/70 border-red-200 opacity-85 cursor-not-allowed'
             : isSelected
-              ? 'bg-monash-50 border-monash-600 ring-2 ring-monash-500/20 cursor-pointer'
+              ? 'bg-emerald-50 border-emerald-600 ring-2 ring-emerald-500/20 cursor-pointer'
               : 'bg-white border-slate-200 hover:border-monash-500 cursor-pointer'
         }`;
 
-        if (!isDisabled) {
+        if (!hasClash) {
           card.onclick = () => selectTempOption(opt.id);
         }
 
         card.innerHTML = `
           <div class="flex items-start gap-3">
             <div class="mt-0.5 w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
-              isDisabled ? 'border-red-300 bg-red-100' : isSelected ? 'border-monash-600 bg-monash-600' : 'border-slate-300'
+              hasClash ? 'border-red-300 bg-red-100' : isSelected ? 'border-emerald-600 bg-emerald-600' : 'border-slate-300'
             }">
               ${isSelected ? '<div class="w-1.5 h-1.5 rounded-full bg-white"></div>' : ''}
             </div>
             <div>
-              <div class="font-semibold text-sm text-slate-900">${opt.label}</div>
-              <div class="text-xs text-slate-500 mt-0.5">${opt.room}</div>
-              ${isDisabled ? `<div class="text-xs font-semibold text-red-600 mt-1">Clashes with ${clashingClass.code} ${clashingClass.type} (${formatHour(clashingClass.start)}–${formatHour(clashingClass.end)})</div>` : ''}
+              <div class="font-bold text-sm text-slate-900">${opt.code}: ${opt.label}</div>
+              <div class="text-xs text-slate-600 mt-0.5">${opt.room} • ${opt.staff}</div>
+              ${hasClash
+                ? `<div class="text-xs font-bold text-red-600 mt-1">⚠ CLASHES with ${clashingClass.code} ${clashingClass.session} (${formatTime24(clashingClass.start)}–${formatTime24(clashingClass.end)})</div>`
+                : `<div class="text-xs font-medium text-emerald-700 mt-1">✓ Recommended — fits cleanly into your week</div>`}
             </div>
           </div>
           <span class="px-2 py-0.5 rounded-md text-[11px] font-bold shrink-0 ${
-            isDisabled ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'
+            hasClash ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'
           }">
-            ${isDisabled ? 'CLASH' : 'Free Slot'}
+            ${hasClash ? 'CLASH' : 'No Clash'}
           </span>
         `;
         container.appendChild(card);
@@ -836,36 +1108,37 @@
       const opt = REPLACEMENT_OPTIONS.find(o => o.id === state.tempSelectedOptionId);
       if (!opt) return;
 
-      const wasAlreadyPicked = Boolean(state.selectedReplacementId);
       state.selectedReplacementId = opt.id;
       state.ghostPreview = false;
 
-      // Remove any previous rescheduled FIT2004 slot
-      state.classes = state.classes.filter(c => c.id !== 'cls-fit2004-rescheduled');
+      // Remove previous rescheduled slot if changing
+      state.classes = state.classes.filter(c => c.id !== 'cls-fit1058-rescheduled');
 
-      // Add the chosen replacement slot
+      // Add confirmed replacement in Emerald Green
       state.classes.push({
-        id: 'cls-fit2004-rescheduled',
-        code: 'FIT2004',
-        title: 'Algorithms & Data Structures',
-        type: 'Applied',
+        id: 'cls-fit1058-rescheduled',
+        code: 'FIT1058',
+        title: 'FOUNDATIONS OF COMPUTING',
+        session: 'Applied 01',
         day: opt.day,
+        date: opt.date,
         start: opt.start,
         end: opt.end,
         room: opt.room,
+        staff: opt.staff,
         status: 'rescheduled',
         source: 'Ed Forum',
-        note: `Confirmed replacement for cancelled Mon 9:00–11:00 AM session (${opt.group}).`
+        note: `Confirmed replacement (${opt.code}) for cancelled Fri 1/1 New Year's Day session.`
       });
 
-      // Automatically complete the linked To-Do item & award coins if not already done
+      // Auto-complete linked To-Do item & award +30 coins
       const rescheduleTask = state.tasks.find(t => t.isRescheduleTask);
       if (rescheduleTask && !rescheduleTask.completed) {
         rescheduleTask.completed = true;
         addCoins(rescheduleTask.reward);
-        showToast(`Replacement set to ${opt.label}! +${rescheduleTask.reward} Coins earned 🪙`, 'success');
+        showToast(`FIT1058 moved to ${opt.label}! +${rescheduleTask.reward} Coins earned 🪙`, 'success');
       } else {
-        showToast(`Replacement updated to ${opt.label}.`, 'success');
+        showToast(`FIT1058 replacement updated to ${opt.label}.`, 'success');
       }
 
       closeRescheduleModal();
@@ -886,58 +1159,67 @@
     }
 
     // =========================================================================
-    // 3. TIMETABLE RENDERING
+    // 4. TIMETABLE RENDERING (Half-Hour Precision 08:00–17:00)
     // =========================================================================
-    function formatHour(h) {
-      const suffix = h >= 12 ? 'PM' : 'AM';
-      const display = h > 12 ? h - 12 : h;
-      return `${display} ${suffix}`;
-    }
-
     function renderTimetable() {
       // Banner visibility
       const banner = document.getElementById('reschedule-banner');
-      if (state.selectedReplacementId) {
-        banner.classList.add('hidden');
-      } else {
-        banner.classList.remove('hidden');
-      }
+      banner.classList.toggle('hidden', Boolean(state.selectedReplacementId));
 
       // Ghost preview bar
-      const ghostBar = document.getElementById('ghost-preview-bar');
-      ghostBar.classList.toggle('hidden', !state.ghostPreview);
-
-      // Sync checkbox
+      document.getElementById('ghost-preview-bar').classList.toggle('hidden', !state.ghostPreview);
       document.getElementById('toggle-cancelled-checkbox').checked = state.showCancelled;
 
-      // Render Time Labels
+      // Update Summary Chips (Active classes, weekly hours, unique units)
+      const activeClasses = state.classes.filter(c => c.status !== 'cancelled');
+      const totalHours = activeClasses.reduce((sum, c) => sum + (c.end - c.start), 0);
+      const uniqueUnits = [...new Set(state.classes.map(c => c.code))].sort();
+
+      const statsContainer = document.getElementById('timetable-stats-chips');
+      statsContainer.innerHTML = `
+        <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold">${activeClasses.length} Active Classes</span>
+        <span class="px-2.5 py-1 rounded-lg bg-monash-50 text-monash-700 text-xs font-semibold">${totalHours} hrs / week</span>
+        <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-xs font-medium">${uniqueUnits.join(' • ')}</span>
+      `;
+
+      // Subtitle
+      const sub = document.getElementById('timetable-subtitle');
+      sub.textContent = state.importedFileName
+        ? `Imported from ${state.importedFileName} • Half-hour precision grid • Click any class for details`
+        : 'Week of 28 Dec 2026 – 1 Jan 2027 • Half-hour precision grid • Click any class for details';
+
+      // Render Time Labels (08:00 to 17:00)
       const timeLabels = document.getElementById('time-labels');
       timeLabels.innerHTML = '';
-      for (let h = START_HOUR; h < END_HOUR; h++) {
+      for (let h = START_HOUR; h <= END_HOUR; h++) {
         const top = (h - START_HOUR) * PX_PER_HOUR;
         const lbl = document.createElement('div');
         lbl.style.top = `${top}px`;
-        lbl.className = 'absolute right-2 -translate-y-2 text-right';
-        lbl.textContent = formatHour(h);
+        lbl.className = 'absolute right-2 -translate-y-2 text-right font-mono text-[11px]';
+        lbl.textContent = formatTime24(h);
         timeLabels.appendChild(lbl);
       }
 
-      // Clear & draw hour lines on all 5 day columns
+      // Draw full-hour & half-hour guide lines
       for (let d = 0; d < 5; d++) {
         const col = document.getElementById(`day-col-${d}`);
         col.innerHTML = '';
         for (let h = START_HOUR; h < END_HOUR; h++) {
-          const line = document.createElement('div');
-          line.style.top = `${(h - START_HOUR) * PX_PER_HOUR}px`;
-          line.className = 'absolute inset-x-0 border-t border-slate-200/70 pointer-events-none';
-          col.appendChild(line);
+          const fullLine = document.createElement('div');
+          fullLine.style.top = `${(h - START_HOUR) * PX_PER_HOUR}px`;
+          fullLine.className = 'absolute inset-x-0 border-t border-slate-200/80 pointer-events-none';
+          col.appendChild(fullLine);
+
+          const halfLine = document.createElement('div');
+          halfLine.style.top = `${(h - START_HOUR + 0.5) * PX_PER_HOUR}px`;
+          halfLine.className = 'absolute inset-x-0 border-t border-dashed border-slate-200/45 pointer-events-none';
+          col.appendChild(halfLine);
         }
       }
 
-      // Render Classes
+      // Render Classes with exact fractional positioning
       state.classes.forEach(cls => {
         if (cls.status === 'cancelled' && !state.showCancelled) return;
-
         const col = document.getElementById(`day-col-${cls.day}`);
         if (!col) return;
 
@@ -948,15 +1230,14 @@
         let badgeHtml = '';
 
         if (cls.status === 'cancelled') {
-          styleClasses = 'bg-slate-100/90 border-2 border-dashed border-slate-300 text-slate-500 hover:bg-slate-200/70';
-          badgeHtml = `<span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-200 text-slate-600">Cancelled</span>`;
+          styleClasses = 'bg-red-50/80 border-2 border-dashed border-red-300 text-red-900/75 hover:bg-red-100/70';
+          badgeHtml = `<span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-700">Cancelled</span>`;
         } else if (cls.status === 'alert') {
-          // Warm yellow/amber highlight feature requested by team
           styleClasses = 'bg-amber-50 border-l-4 border-l-amber-400 border border-amber-300 text-amber-950 shadow-xs hover:shadow-md';
           badgeHtml = `<span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-200 text-amber-900">⚠ ${cls.alertBadge}</span>`;
         } else if (cls.status === 'rescheduled') {
-          styleClasses = 'bg-purple-50 border-l-4 border-l-purple-600 border border-purple-200 text-purple-950 shadow-xs hover:shadow-md';
-          badgeHtml = `<span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-600 text-white">Rescheduled</span>`;
+          styleClasses = 'bg-emerald-50 border-l-4 border-l-emerald-500 border border-emerald-300 text-emerald-950 shadow-xs hover:shadow-md';
+          badgeHtml = `<span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-600 text-white">Rescheduled</span>`;
         } else {
           styleClasses = 'bg-blue-50/90 border-l-4 border-l-monash-600 border border-blue-200 text-slate-900 shadow-xs hover:shadow-md';
         }
@@ -973,14 +1254,18 @@
               <span class="font-bold text-xs leading-tight">${cls.code}</span>
               ${badgeHtml}
             </div>
-            <div class="text-[11px] font-medium opacity-85 truncate mt-0.5">${cls.type}</div>
+            <div class="text-[11px] font-medium opacity-85 truncate mt-0.5">${cls.session}</div>
+            <div class="text-[10px] font-mono opacity-70">${formatTime24(cls.start)}–${formatTime24(cls.end)}</div>
           </div>
-          <div class="text-[10px] opacity-75 truncate">${cls.room}</div>
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[10px] opacity-80 truncate">${cls.room}</span>
+            ${cls.status === 'rescheduled' ? '<span class="text-[9px] font-bold underline text-emerald-700 shrink-0">Change</span>' : ''}
+          </div>
         `;
         col.appendChild(card);
       });
 
-      // Render Optional Ghost Preview Overlays (when user toggles "Preview All 3")
+      // Render Ghost Preview Overlays (Dashed Purple)
       if (state.ghostPreview) {
         REPLACEMENT_OPTIONS.forEach(opt => {
           const col = document.getElementById(`day-col-${opt.day}`);
@@ -994,29 +1279,29 @@
           ghost.style.height = `${height}px`;
           ghost.className = `absolute inset-x-1.5 z-10 rounded-xl p-2 text-left border-2 border-dashed transition-all flex flex-col justify-between ${
             clashing
-              ? 'bg-red-100/85 border-red-400 text-red-900 cursor-not-allowed'
-              : 'bg-indigo-100/85 border-indigo-400 text-indigo-950 hover:bg-indigo-200/90 cursor-pointer'
+              ? 'bg-red-100/90 border-red-400 text-red-900 cursor-not-allowed'
+              : 'bg-purple-100/90 border-purple-500 text-purple-950 hover:bg-purple-200/90 cursor-pointer'
           }`;
           ghost.onclick = () => {
             if (!clashing) {
               state.tempSelectedOptionId = opt.id;
               openRescheduleModal();
             } else {
-              showToast(`Cannot pick ${opt.label} — clashes with ${clashing.code}!`, 'error');
+              showToast(`${opt.code} clashes with ${clashing.code} ${clashing.session}!`, 'error');
             }
           };
 
           ghost.innerHTML = `
             <div>
               <div class="flex items-center justify-between gap-1">
-                <span class="font-bold text-xs">FIT2004</span>
-                <span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${clashing ? 'bg-red-600 text-white' : 'bg-indigo-600 text-white'}">
-                  ${clashing ? 'CLASH' : 'Option'}
+                <span class="font-bold text-xs">FIT1058</span>
+                <span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${clashing ? 'bg-red-600 text-white' : 'bg-purple-600 text-white'}">
+                  ${clashing ? 'CLASH' : opt.code}
                 </span>
               </div>
-              <div class="text-[10px] font-medium mt-0.5">${opt.group}</div>
+              <div class="text-[10px] font-medium mt-0.5">${opt.room}</div>
             </div>
-            <div class="text-[10px] font-semibold">${clashing ? 'Unavailable' : 'Click to select →'}</div>
+            <div class="text-[10px] font-bold">${clashing ? 'Clashes w/ ' + clashing.code : 'Click to pick →'}</div>
           `;
           col.appendChild(ghost);
         });
@@ -1024,51 +1309,54 @@
     }
 
     // =========================================================================
-    // 4. CLASS DETAIL MODAL
+    // 5. CLASS DETAIL MODAL
     // =========================================================================
     function openClassDetailModal(cls) {
       const header = document.getElementById('detail-modal-header');
       const body = document.getElementById('detail-modal-body');
       const footer = document.getElementById('detail-modal-footer');
+      const dur = cls.end - cls.start;
 
       header.innerHTML = `
         <div>
-          <div class="flex items-center gap-2">
-            <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">${cls.code} • ${cls.type}</span>
-            <span class="text-xs font-medium text-slate-500">via ${cls.source}</span>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-monash-50 text-monash-700">${cls.code} • ${cls.session}</span>
+            <span class="text-xs font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">Source: ${cls.source}</span>
           </div>
-          <h3 class="text-lg font-bold text-slate-900 mt-1">${cls.title}</h3>
+          <h3 class="text-base sm:text-lg font-bold text-slate-900 mt-1.5">${cls.title}</h3>
         </div>
         <button onclick="closeClassDetailModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
         </button>
       `;
 
-      let roomHtml = `<div class="font-medium text-slate-900">${cls.room}</div>`;
-      if (cls.oldRoom) {
-        roomHtml = `
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="line-through text-slate-400">${cls.oldRoom}</span>
-            <span class="text-amber-600 font-bold">→</span>
-            <span class="font-bold text-amber-900 bg-amber-100 px-2 py-0.5 rounded-md">${cls.room}</span>
-          </div>
-        `;
-      }
+      const roomHtml = cls.oldRoom
+        ? `<div class="flex items-center gap-1.5 flex-wrap">
+             <span class="line-through text-slate-400 text-xs">${cls.oldRoom}</span>
+             <span class="text-amber-600 font-bold">→</span>
+             <span class="font-bold text-amber-900 bg-amber-100 px-2 py-0.5 rounded-md text-xs">${cls.room}</span>
+           </div>`
+        : `<div class="font-semibold text-slate-900">${cls.room}</div>`;
 
       body.innerHTML = `
-        <div class="grid grid-cols-2 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-100">
+        <div class="grid grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-100">
           <div>
-            <div class="text-[11px] font-semibold uppercase text-slate-400">Time</div>
-            <div class="font-semibold text-slate-900 mt-0.5">${DAYS[cls.day]}, ${formatHour(cls.start)} – ${formatHour(cls.end)}</div>
+            <div class="text-[11px] font-semibold uppercase text-slate-400">Day & Time</div>
+            <div class="font-semibold text-slate-900 mt-0.5">${DAYS[cls.day]} (${cls.date || DAY_DATES[cls.day]})</div>
+            <div class="text-xs text-slate-600 font-mono">${formatTime24(cls.start)} – ${formatTime24(cls.end)} (${dur} hrs)</div>
           </div>
           <div>
-            <div class="text-[11px] font-semibold uppercase text-slate-400">Location</div>
+            <div class="text-[11px] font-semibold uppercase text-slate-400">Room</div>
             <div class="mt-0.5">${roomHtml}</div>
           </div>
+          <div class="col-span-2 pt-2 border-t border-slate-200/70">
+            <div class="text-[11px] font-semibold uppercase text-slate-400">Teaching Staff</div>
+            <div class="text-xs font-medium text-slate-800 mt-0.5">${cls.staff || 'Monash Teaching Team'}</div>
+          </div>
         </div>
-        <div class="p-3.5 rounded-xl ${cls.status === 'alert' ? 'bg-amber-50 border border-amber-200 text-amber-950' : 'bg-blue-50/60 border border-blue-100 text-slate-700'}">
-          <div class="text-xs font-bold uppercase tracking-wide mb-1 opacity-75">Announcement / Notes</div>
-          <p class="text-sm leading-relaxed">${cls.note}</p>
+        <div class="p-3.5 rounded-xl ${cls.status === 'alert' ? 'bg-amber-50 border border-amber-200 text-amber-950' : cls.status === 'cancelled' ? 'bg-red-50 border border-red-200 text-red-950' : 'bg-blue-50/60 border border-blue-100 text-slate-700'}">
+          <div class="text-xs font-bold uppercase tracking-wide mb-1 opacity-75">Notes & Updates</div>
+          <p class="text-xs sm:text-sm leading-relaxed">${cls.note}</p>
         </div>
       `;
 
@@ -1076,7 +1364,7 @@
       if (cls.status === 'rescheduled' || cls.status === 'cancelled') {
         actionBtn = `
           <button onclick="closeClassDetailModal(); openRescheduleModal();" class="px-4 py-2 rounded-xl bg-monash-600 hover:bg-monash-700 text-white text-sm font-semibold transition-colors">
-            ${cls.status === 'rescheduled' ? 'Change Replacement Slot' : 'Choose Replacement Slot'}
+            ${cls.status === 'rescheduled' ? 'Change Slot' : 'Choose Replacement Slot'}
           </button>
         `;
       }
@@ -1094,17 +1382,15 @@
     }
 
     // =========================================================================
-    // 5. TO-DO LIST & DEADLINES LOGIC
+    // 6. TO-DO LIST & PROGRESS BAR
     // =========================================================================
     function setTaskFilter(filter) {
       state.taskFilter = filter;
       ['all', 'pending', 'completed'].forEach(f => {
         const btn = document.getElementById(`filter-task-${f}`);
-        if (f === filter) {
-          btn.className = 'px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm';
-        } else {
-          btn.className = 'px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900';
-        }
+        btn.className = f === filter
+          ? 'px-2.5 py-1 rounded-md bg-white text-slate-900 shadow-sm'
+          : 'px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900';
       });
       renderTasks();
     }
@@ -1115,30 +1401,30 @@
 
     function handleAddTask(e) {
       e.preventDefault();
-      const titleInput = document.getElementById('new-task-title');
-      const sourceInput = document.getElementById('new-task-source');
-      const dueInput = document.getElementById('new-task-due');
+      const title = document.getElementById('new-task-title').value.trim();
+      const unit = document.getElementById('new-task-unit').value.trim().toUpperCase() || 'MONASH';
+      const due = document.getElementById('new-task-due').value.trim() || 'This Week';
+      const reward = parseInt(document.getElementById('new-task-reward').value, 10) || 35;
 
-      const title = titleInput.value.trim();
       if (!title) return;
 
       state.tasks.unshift({
         id: 'task-' + Date.now(),
         title,
-        unit: 'Custom',
-        source: sourceInput.value,
+        unit,
+        source: 'Personal',
         startDate: 'Added Today',
-        dueDate: dueInput.value.trim() || 'This Week',
-        reward: 40,
+        dueDate: due,
+        reward,
         completed: false
       });
 
-      titleInput.value = '';
-      dueInput.value = '';
+      document.getElementById('add-task-form').reset();
+      document.getElementById('new-task-reward').value = 35;
       document.getElementById('add-task-form').classList.add('hidden');
       saveState();
       renderTasks();
-      showToast('New task added to your To-Do list!', 'info');
+      showToast('Task added to your To-Do list!', 'info');
     }
 
     function toggleTaskComplete(taskId) {
@@ -1166,6 +1452,13 @@
       const container = document.getElementById('task-list');
       container.innerHTML = '';
 
+      // Update Progress Bar
+      const total = state.tasks.length;
+      const done = state.tasks.filter(t => t.completed).length;
+      const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+      document.getElementById('task-progress-label').textContent = `${done} / ${total} Completed (${pct}%)`;
+      document.getElementById('task-progress-bar').style.width = `${pct}%`;
+
       const filtered = state.tasks.filter(t => {
         if (state.taskFilter === 'pending') return !t.completed;
         if (state.taskFilter === 'completed') return t.completed;
@@ -1177,14 +1470,14 @@
         return;
       }
 
-      filtered.forEach(task => {
-        const sourceColors = {
-          'Moodle': 'bg-orange-100 text-orange-800',
-          'Ed Forum': 'bg-indigo-100 text-indigo-800',
-          'Monash Email': 'bg-sky-100 text-sky-800',
-          'Personal': 'bg-slate-100 text-slate-700'
-        };
+      const sourceColors = {
+        'Moodle': 'bg-orange-100 text-orange-800',
+        'Ed Forum': 'bg-indigo-100 text-indigo-800',
+        'Email': 'bg-sky-100 text-sky-800',
+        'Personal': 'bg-slate-100 text-slate-700'
+      };
 
+      filtered.forEach(task => {
         const item = document.createElement('div');
         item.className = `p-3 rounded-xl border transition-all flex items-center justify-between gap-3 ${
           task.completed ? 'bg-slate-50 border-slate-100 opacity-65' : 'bg-white border-slate-200 hover:border-monash-300'
@@ -1200,7 +1493,8 @@
             </button>
             <div class="min-w-0">
               <div class="text-sm font-semibold ${task.completed ? 'line-through text-slate-500' : 'text-slate-900'}">${task.title}</div>
-              <div class="flex flex-wrap items-center gap-2 mt-1 text-[11px] text-slate-500">
+              <div class="flex flex-wrap items-center gap-1.5 mt-1 text-[11px] text-slate-500">
+                <span class="px-1.5 py-0.5 rounded font-bold bg-slate-100 text-slate-700">${task.unit}</span>
                 <span class="px-1.5 py-0.5 rounded font-semibold ${sourceColors[task.source] || 'bg-slate-100 text-slate-700'}">${task.source}</span>
                 <span>${task.startDate}</span>
                 <span>•</span>
@@ -1222,16 +1516,14 @@
     }
 
     // =========================================================================
-    // 6. UNIFIED UPDATES FEED (Email / Ed Forum / Moodle)
+    // 7. UNIFIED UPDATES FEED
     // =========================================================================
     function setFeedFilter(source) {
       state.feedFilter = source;
       document.querySelectorAll('.feed-filter-btn').forEach(btn => {
-        if (btn.dataset.filter === source) {
-          btn.className = 'feed-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-monash-600 text-white';
-        } else {
-          btn.className = 'feed-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200';
-        }
+        btn.className = btn.dataset.filter === source
+          ? 'feed-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-monash-600 text-white'
+          : 'feed-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200';
       });
       renderFeed();
     }
@@ -1251,7 +1543,7 @@
         const sourceStyle = {
           'Moodle': 'bg-orange-100 text-orange-800',
           'Ed Forum': 'bg-indigo-100 text-indigo-800',
-          'Monash Email': 'bg-sky-100 text-sky-800'
+          'Email': 'bg-sky-100 text-sky-800'
         }[item.source] || 'bg-slate-100 text-slate-700';
 
         const card = document.createElement('div');
@@ -1282,7 +1574,7 @@
     }
 
     // =========================================================================
-    // 7. PET & ROOM REWARD GAME + FOCUS MODE TOGGLE
+    // 8. PET & ROOM REWARD GAME + FOCUS MODE
     // =========================================================================
     function toggleGameMode() {
       state.showGame = !state.showGame;
@@ -1302,19 +1594,19 @@
         sidebar.classList.remove('hidden');
         primary.classList.remove('lg:col-span-12');
         primary.classList.add('lg:col-span-8');
-        btn.className = 'flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs sm:text-sm font-semibold transition-all bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100';
+        btn.className = 'flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border text-xs sm:text-sm font-semibold transition-all bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100';
         label.textContent = 'Pet Game: On';
         pill.classList.replace('bg-slate-300', 'bg-emerald-500');
-        dot.classList.add('translate-x-4');
+        dot.classList.add('translate-x-3.5');
         dot.classList.remove('translate-x-0.5');
       } else {
         sidebar.classList.add('hidden');
         primary.classList.remove('lg:col-span-8');
         primary.classList.add('lg:col-span-12');
-        btn.className = 'flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs sm:text-sm font-semibold transition-all bg-slate-100 border-slate-200 text-slate-600 hover:bg-slate-200';
+        btn.className = 'flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border text-xs sm:text-sm font-semibold transition-all bg-slate-100 border-slate-200 text-slate-600 hover:bg-slate-200';
         label.textContent = 'Focus Mode';
         pill.classList.replace('bg-emerald-500', 'bg-slate-300');
-        dot.classList.remove('translate-x-4');
+        dot.classList.remove('translate-x-3.5');
         dot.classList.add('translate-x-0.5');
       }
     }
@@ -1337,7 +1629,7 @@
       if (type === 'pets') {
         if (state.unlockedPets.includes(itemId)) {
           state.equippedPet = itemId;
-          showToast(`${item.name} is now hanging out in your study room!`, 'info');
+          showToast(`${item.name} is now in your study room!`, 'info');
         } else {
           if (state.coins < item.price) {
             showToast(`Need ${item.price - state.coins} more coins to unlock ${item.name}!`, 'error');
@@ -1350,7 +1642,6 @@
         }
       } else {
         if (state.unlockedDecor.includes(itemId)) {
-          // Toggle on/off
           if (state.equippedDecor.includes(itemId)) {
             state.equippedDecor = state.equippedDecor.filter(id => id !== itemId);
           } else {
@@ -1375,43 +1666,57 @@
     }
 
     function renderRoomVisuals() {
-      // Toggle SVG decorations
       SHOP_CATALOG.decor.forEach(d => {
         const el = document.getElementById(d.svgId);
-        if (el) {
-          el.classList.toggle('hidden', !state.equippedDecor.includes(d.id));
-        }
+        if (el) el.classList.toggle('hidden', !state.equippedDecor.includes(d.id));
       });
 
-      // Render active pet SVG
       const petGroup = document.getElementById('active-pet-group');
       const petInfo = SHOP_CATALOG.pets.find(p => p.id === state.equippedPet) || SHOP_CATALOG.pets[0];
-      document.getElementById('active-pet-status').textContent = `Companion: ${petInfo.name} • Happy`;
+      document.getElementById('active-pet-status').textContent = `${petInfo.name} • Happy`;
 
-      const petColors = {
-        cat: { body: '#fb923c', ear: '#ea580c', cheek: '#fda4af' },
-        corgi: { body: '#f59e0b', ear: '#b45309', cheek: '#fca5a5' },
-        capybara: { body: '#a16207', ear: '#713f12', cheek: '#fdba74' },
-        owl: { body: '#64748b', ear: '#334155', cheek: '#fde047' }
-      }[state.equippedPet] || { body: '#fb923c', ear: '#ea580c', cheek: '#fda4af' };
-
-      petGroup.innerHTML = `
-        <!-- Cute Stylized Pet Body -->
-        <ellipse cx="160" cy="172" rx="22" ry="18" fill="${petColors.body}" stroke="#1e293b" stroke-width="1.8" />
-        <!-- Ears -->
-        <polygon points="142,158 148,144 155,156" fill="${petColors.ear}" stroke="#1e293b" stroke-width="1.5" />
-        <polygon points="178,158 172,144 165,156" fill="${petColors.ear}" stroke="#1e293b" stroke-width="1.5" />
-        <!-- Belly -->
-        <ellipse cx="160" cy="177" rx="12" ry="9" fill="#ffffff" opacity="0.85" />
-        <!-- Eyes -->
-        <circle cx="152" cy="166" r="2.6" fill="#0f172a" />
-        <circle cx="168" cy="166" r="2.6" fill="#0f172a" />
-        <!-- Cheeks -->
-        <circle cx="146" cy="170" r="2.5" fill="${petColors.cheek}" opacity="0.8" />
-        <circle cx="174" cy="170" r="2.5" fill="${petColors.cheek}" opacity="0.8" />
-        <!-- Smile -->
-        <path d="M 157 170 Q 160 173 163 170" fill="none" stroke="#0f172a" stroke-width="1.5" stroke-linecap="round" />
-      `;
+      if (state.equippedPet === 'bear') {
+        // Mochi the Bear (rounded ears)
+        petGroup.innerHTML = `
+          <circle cx="145" cy="153" r="7" fill="#d97706" stroke="#1e293b" stroke-width="1.6" />
+          <circle cx="175" cy="153" r="7" fill="#d97706" stroke="#1e293b" stroke-width="1.6" />
+          <circle cx="145" cy="153" r="3.5" fill="#fde68a" />
+          <circle cx="175" cy="153" r="3.5" fill="#fde68a" />
+          <ellipse cx="160" cy="172" rx="22" ry="19" fill="#d97706" stroke="#1e293b" stroke-width="1.8" />
+          <ellipse cx="160" cy="177" rx="12" ry="9" fill="#fef3c7" />
+          <circle cx="152" cy="166" r="2.6" fill="#0f172a" />
+          <circle cx="168" cy="166" r="2.6" fill="#0f172a" />
+          <circle cx="146" cy="170" r="2.5" fill="#fda4af" opacity="0.85" />
+          <circle cx="174" cy="170" r="2.5" fill="#fda4af" opacity="0.85" />
+          <ellipse cx="160" cy="170" rx="3" ry="2" fill="#451a03" />
+          <path d="M 157 173 Q 160 176 163 173" fill="none" stroke="#0f172a" stroke-width="1.5" stroke-linecap="round" />
+        `;
+      } else if (state.equippedPet === 'cat') {
+        // Pixel Cat
+        petGroup.innerHTML = `
+          <polygon points="142,158 147,143 155,156" fill="#fb923c" stroke="#1e293b" stroke-width="1.5" />
+          <polygon points="178,158 173,143 165,156" fill="#fb923c" stroke="#1e293b" stroke-width="1.5" />
+          <ellipse cx="160" cy="172" rx="22" ry="18" fill="#fb923c" stroke="#1e293b" stroke-width="1.8" />
+          <ellipse cx="160" cy="177" rx="12" ry="9" fill="#ffffff" opacity="0.9" />
+          <circle cx="152" cy="166" r="2.6" fill="#0f172a" />
+          <circle cx="168" cy="166" r="2.6" fill="#0f172a" />
+          <circle cx="146" cy="170" r="2.5" fill="#fda4af" opacity="0.8" />
+          <circle cx="174" cy="170" r="2.5" fill="#fda4af" opacity="0.8" />
+          <path d="M 157 170 Q 160 173 163 170" fill="none" stroke="#0f172a" stroke-width="1.5" stroke-linecap="round" />
+        `;
+      } else {
+        // Study Shiba
+        petGroup.innerHTML = `
+          <polygon points="141,158 148,142 156,156" fill="#f59e0b" stroke="#1e293b" stroke-width="1.5" />
+          <polygon points="179,158 172,142 164,156" fill="#f59e0b" stroke="#1e293b" stroke-width="1.5" />
+          <ellipse cx="160" cy="172" rx="23" ry="18" fill="#f59e0b" stroke="#1e293b" stroke-width="1.8" />
+          <ellipse cx="160" cy="176" rx="15" ry="11" fill="#fffbeb" />
+          <circle cx="152" cy="165" r="2.6" fill="#0f172a" />
+          <circle cx="168" cy="165" r="2.6" fill="#0f172a" />
+          <ellipse cx="160" cy="170" rx="3" ry="2" fill="#0f172a" />
+          <path d="M 156 173 Q 160 176 164 173" fill="none" stroke="#0f172a" stroke-width="1.5" stroke-linecap="round" />
+        `;
+      }
     }
 
     function renderShop() {
@@ -1455,16 +1760,30 @@
     }
 
     function petCompanion() {
+      const petGroup = document.getElementById('active-pet-group');
+      petGroup.classList.remove('animate-float', 'animate-pet-bounce');
+      void petGroup.offsetWidth; // trigger reflow
+      petGroup.classList.add('animate-pet-bounce');
+      setTimeout(() => {
+        petGroup.classList.remove('animate-pet-bounce');
+        petGroup.classList.add('animate-float');
+      }, 460);
+
+      // Show floating heart
       const container = document.getElementById('hearts-container');
       const heart = document.createElement('div');
       heart.textContent = '❤️';
       heart.className = 'text-2xl animate-heart absolute';
       container.appendChild(heart);
       setTimeout(() => heart.remove(), 900);
+
+      // Update encouraging Monash study message
+      const msg = PET_MESSAGES[Math.floor(Math.random() * PET_MESSAGES.length)];
+      document.getElementById('pet-speech-bubble').textContent = msg;
     }
 
     // =========================================================================
-    // 8. NAVIGATION, COINS & TOAST HELPERS
+    // 9. NAVIGATION, COINS & TOASTS
     // =========================================================================
     function switchView(view) {
       state.currentView = view;
@@ -1475,11 +1794,11 @@
       const tabF = document.getElementById('tab-feed');
 
       if (view === 'timetable') {
-        tabT.className = 'px-3 sm:px-4 py-1.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-1.5 bg-white text-monash-600 shadow-sm';
-        tabF.className = 'px-3 sm:px-4 py-1.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-1.5 text-slate-600 hover:text-slate-900';
+        tabT.className = 'px-2.5 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 bg-white text-monash-600 shadow-sm';
+        tabF.className = 'px-2.5 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 text-slate-600 hover:text-slate-900';
       } else {
-        tabF.className = 'px-3 sm:px-4 py-1.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-1.5 bg-white text-monash-600 shadow-sm';
-        tabT.className = 'px-3 sm:px-4 py-1.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-1.5 text-slate-600 hover:text-slate-900';
+        tabF.className = 'px-2.5 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 bg-white text-monash-600 shadow-sm';
+        tabT.className = 'px-2.5 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 text-slate-600 hover:text-slate-900';
       }
       saveState();
     }
@@ -1516,9 +1835,6 @@
       }, 3200);
     }
 
-    // =========================================================================
-    // 9. INITIALIZE APP
-    // =========================================================================
     function renderAll() {
       updateCoinUI();
       switchView(state.currentView);
